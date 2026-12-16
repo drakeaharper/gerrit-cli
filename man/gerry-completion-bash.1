@@ -1,0 +1,91 @@
+.nh
+.TH "GERRY" "1" "Jan 2026" "gerry" "User Commands"
+
+.SH NAME
+.PP
+gerry-completion-bash - Generate the autocompletion script for bash
+
+
+.SH SYNOPSIS
+.PP
+\fBgerry completion bash\fP
+
+
+.SH DESCRIPTION
+.PP
+Generate the autocompletion script for the bash shell.
+
+.PP
+This script depends on the 'bash-completion' package.
+If it is not installed already, you can install it via your OS's package manager.
+
+.PP
+To load completions in your current shell session:
+
+.EX
+source <(gerry completion bash)
+
+.EE
+
+.PP
+To load completions for every new session, execute once:
+
+.SS Linux:
+.EX
+gerry completion bash > /etc/bash_completion.d/gerry
+
+.EE
+
+.SS macOS:
+.EX
+gerry completion bash > $(brew --prefix)/etc/bash_completion.d/gerry
+
+.EE
+
+.PP
+You will need to start a new shell for this setup to take effect.
+
+
+.SH OPTIONS
+.PP
+\fB-h\fP, \fB--help\fP[=false]
+	help for bash
+
+.PP
+\fB--no-descriptions\fP[=false]
+	disable completion descriptions
+
+
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.PP
+\fB--config\fP=""
+	config file (default $GERRY_CONFIG or ~/.gerry/config.json)
+
+.PP
+\fB--dry-run\fP[=false]
+	print write requests to stderr instead of sending them
+
+.PP
+\fB--json\fP[=false]
+	print machine-readable JSON
+
+.PP
+\fB--no-color\fP[=false]
+	disable colored output (also NO_COLOR)
+
+.PP
+\fB--no-input\fP[=false]
+	never prompt; fail when a value is missing
+
+.PP
+\fB--timeout\fP=1m0s
+	timeout for each Gerrit request
+
+.PP
+\fB-v\fP, \fB--verbose\fP[=false]
+	log requests and debug details to stderr
+
+
+.SH SEE ALSO
+.PP
+\fBgerry-completion(1)\fP

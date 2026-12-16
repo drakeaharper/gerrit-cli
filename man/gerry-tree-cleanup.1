@@ -1,0 +1,64 @@
+.nh
+.TH "GERRY" "1" "Jan 2026" "gerry" "User Commands"
+
+.SH NAME
+.PP
+gerry-tree-cleanup - Remove worktrees
+
+
+.SH SYNOPSIS
+.PP
+\fBgerry tree cleanup [change-id|name|path] [flags]\fP
+
+
+.SH DESCRIPTION
+.PP
+Remove git worktrees. If no argument is provided, lists all worktrees.
+If a change-id is provided, removes the worktree for that change.
+If a custom name is provided, removes the worktree with that name.
+If a path is provided, removes the worktree at that path.
+
+
+.SH OPTIONS
+.PP
+\fB-f\fP, \fB--force\fP[=false]
+	Force cleanup even if worktree has uncommitted changes
+
+.PP
+\fB-h\fP, \fB--help\fP[=false]
+	help for cleanup
+
+
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.PP
+\fB--config\fP=""
+	config file (default $GERRY_CONFIG or ~/.gerry/config.json)
+
+.PP
+\fB--dry-run\fP[=false]
+	print write requests to stderr instead of sending them
+
+.PP
+\fB--json\fP[=false]
+	print machine-readable JSON
+
+.PP
+\fB--no-color\fP[=false]
+	disable colored output (also NO_COLOR)
+
+.PP
+\fB--no-input\fP[=false]
+	never prompt; fail when a value is missing
+
+.PP
+\fB--timeout\fP=1m0s
+	timeout for each Gerrit request
+
+.PP
+\fB-v\fP, \fB--verbose\fP[=false]
+	log requests and debug details to stderr
+
+
+.SH SEE ALSO
+.PP
+\fBgerry-tree(1)\fP

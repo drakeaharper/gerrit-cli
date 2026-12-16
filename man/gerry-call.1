@@ -1,0 +1,92 @@
+.nh
+.TH "GERRY" "1" "Jan 2026" "gerry" "User Commands"
+
+.SH NAME
+.PP
+gerry-call - Call a documented Gerrit endpoint by registry ID
+
+
+.SH SYNOPSIS
+.PP
+\fBgerry call  [param=value ...] [flags]\fP
+
+
+.SH DESCRIPTION
+.PP
+Call any endpoint from the registry (see 'gerry endpoints') by ID. Path
+parameters are given as name=value and escaped for you, so project names and
+file paths with slashes work. revision-id defaults to "current", and on read
+endpoints account-id defaults to "self".
+
+.PP
+Examples:
+  gerry call change.get-topic change-id=12345
+  gerry call revision.list-files change-id=12345
+  gerry call branch.list project-name=demo/app -q n=10
+  gerry call revision.get-content change-id=12345 file-id=src/main.go --decode
+  gerry call change.set-topic change-id=12345 --body '{"topic":"widgets"}' --dry-run
+
+
+.SH OPTIONS
+.PP
+\fB--body\fP=""
+	JSON body: inline JSON, a file path, or - for stdin
+
+.PP
+\fB--decode\fP[=false]
+	base64-decode the response (file content endpoints)
+
+.PP
+\fB-h\fP, \fB--help\fP[=false]
+	help for call
+
+.PP
+\fB-q\fP, \fB--query\fP=[]
+	query parameter key=value (repeatable)
+
+.PP
+\fB--raw\fP[=false]
+	print the response body exactly as received
+
+.PP
+\fB--raw-body\fP=""
+	send a file (or - for stdin) as the body, unmodified
+
+.PP
+\fB--show-secret\fP[=false]
+	print secrets that would otherwise be redacted
+
+
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.PP
+\fB--config\fP=""
+	config file (default $GERRY_CONFIG or ~/.gerry/config.json)
+
+.PP
+\fB--dry-run\fP[=false]
+	print write requests to stderr instead of sending them
+
+.PP
+\fB--json\fP[=false]
+	print machine-readable JSON
+
+.PP
+\fB--no-color\fP[=false]
+	disable colored output (also NO_COLOR)
+
+.PP
+\fB--no-input\fP[=false]
+	never prompt; fail when a value is missing
+
+.PP
+\fB--timeout\fP=1m0s
+	timeout for each Gerrit request
+
+.PP
+\fB-v\fP, \fB--verbose\fP[=false]
+	log requests and debug details to stderr
+
+
+.SH SEE ALSO
+.PP
+\fBgerry(1)\fP

@@ -163,3 +163,6 @@ var versionCmd = &cobra.Command{
 		return nil
 	},
 }
+
+// Root returns the command tree, for generating docs.
+func Root() *cobra.Command { return rootCmd }

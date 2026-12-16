@@ -1,0 +1,71 @@
+.nh
+.TH "GERRY" "1" "Jan 2026" "gerry" "User Commands"
+
+.SH NAME
+.PP
+gerry-tree-setup - Create a worktree for a Gerrit change or new work
+
+
+.SH SYNOPSIS
+.PP
+\fBgerry tree setup [change-id] [patchset] [flags]\fP
+
+
+.SH DESCRIPTION
+.PP
+Create a git worktree for a specific Gerrit change or for new work.
+This allows you to review changes or work on new features in isolation
+without affecting your main working directory.
+
+.PP
+Use --name to create a worktree for new work without a change-id.
+Otherwise, provide a change-id to fetch and review an existing change.
+
+
+.SH OPTIONS
+.PP
+\fB-h\fP, \fB--help\fP[=false]
+	help for setup
+
+.PP
+\fB-n\fP, \fB--name\fP=""
+	Custom name for worktree (for new work without change-id)
+
+.PP
+\fB-p\fP, \fB--path\fP=""
+	Base path for worktrees (default: ../worktrees)
+
+
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.PP
+\fB--config\fP=""
+	config file (default $GERRY_CONFIG or ~/.gerry/config.json)
+
+.PP
+\fB--dry-run\fP[=false]
+	print write requests to stderr instead of sending them
+
+.PP
+\fB--json\fP[=false]
+	print machine-readable JSON
+
+.PP
+\fB--no-color\fP[=false]
+	disable colored output (also NO_COLOR)
+
+.PP
+\fB--no-input\fP[=false]
+	never prompt; fail when a value is missing
+
+.PP
+\fB--timeout\fP=1m0s
+	timeout for each Gerrit request
+
+.PP
+\fB-v\fP, \fB--verbose\fP[=false]
+	log requests and debug details to stderr
+
+
+.SH SEE ALSO
+.PP
+\fBgerry-tree(1)\fP

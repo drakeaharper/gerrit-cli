@@ -1,0 +1,101 @@
+.nh
+.TH "GERRY" "1" "Jan 2026" "gerry" "User Commands"
+
+.SH NAME
+.PP
+gerry-init - Initialize gerry configuration
+
+
+.SH SYNOPSIS
+.PP
+\fBgerry init [flags]\fP
+
+
+.SH DESCRIPTION
+.PP
+Set up the Gerrit connection. Run it with no flags for prompts, or pass
+every value as flags to run it without a terminal.
+
+.PP
+The HTTP credential (password or token from Gerrit Settings > HTTP Credentials)
+is stored where --store says: keychain (macOS default), netrc, or file
+(plaintext in the config file, the old behavior).
+
+.PP
+Examples:
+  gerry init
+  gerry init --server gerrit.example.com --user pat --store keychain
+  echo "$TOKEN" | gerry init --url https://review.example.org --user pat --password-stdin --store netrc
+
+
+.SH OPTIONS
+.PP
+\fB-f\fP, \fB--force\fP[=false]
+	overwrite an existing configuration
+
+.PP
+\fB-h\fP, \fB--help\fP[=false]
+	help for init
+
+.PP
+\fB--http-port\fP=0
+	HTTP(S) port when not 443
+
+.PP
+\fB--password-stdin\fP[=false]
+	read the credential from stdin
+
+.PP
+\fB--project\fP=""
+	default project
+
+.PP
+\fB--server\fP=""
+	Gerrit hostname
+
+.PP
+\fB--store\fP=""
+	where to keep the credential: keychain, netrc, or file
+
+.PP
+\fB--url\fP=""
+	full Gerrit base URL, for servers on a path or odd port
+
+.PP
+\fB--user\fP=""
+	Gerrit username
+
+
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.PP
+\fB--config\fP=""
+	config file (default $GERRY_CONFIG or ~/.gerry/config.json)
+
+.PP
+\fB--dry-run\fP[=false]
+	print write requests to stderr instead of sending them
+
+.PP
+\fB--json\fP[=false]
+	print machine-readable JSON
+
+.PP
+\fB--no-color\fP[=false]
+	disable colored output (also NO_COLOR)
+
+.PP
+\fB--no-input\fP[=false]
+	never prompt; fail when a value is missing
+
+.PP
+\fB--timeout\fP=1m0s
+	timeout for each Gerrit request
+
+.PP
+\fB-v\fP, \fB--verbose\fP[=false]
+	log requests and debug details to stderr
+
+
+.SH SEE ALSO
+.PP
+\fBgerry(1)\fP

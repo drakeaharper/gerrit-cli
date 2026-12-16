@@ -1,0 +1,76 @@
+.nh
+.TH "GERRY" "1" "Jan 2026" "gerry" "User Commands"
+
+.SH NAME
+.PP
+gerry-change-message - Replace the commit message (creates a new patch set)
+
+
+.SH SYNOPSIS
+.PP
+\fBgerry change message  [flags]\fP
+
+
+.SH DESCRIPTION
+.PP
+Replace the commit message of the current patch set. Gerrit creates a new
+patch set. Keep the Change-Id footer; gerry adds it back if it is missing.
+
+
+.SH OPTIONS
+.PP
+\fB--from\fP=""
+	read the message from a file, or - for stdin
+
+.PP
+\fB-h\fP, \fB--help\fP[=false]
+	help for message
+
+.PP
+\fB-m\fP, \fB--message\fP=""
+	the full new commit message
+
+
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.PP
+\fB--config\fP=""
+	config file (default $GERRY_CONFIG or ~/.gerry/config.json)
+
+.PP
+\fB--dry-run\fP[=false]
+	print write requests to stderr instead of sending them
+
+.PP
+\fB--json\fP[=false]
+	print machine-readable JSON
+
+.PP
+\fB--no-color\fP[=false]
+	disable colored output (also NO_COLOR)
+
+.PP
+\fB--no-input\fP[=false]
+	never prompt; fail when a value is missing
+
+.PP
+\fB--timeout\fP=1m0s
+	timeout for each Gerrit request
+
+.PP
+\fB-v\fP, \fB--verbose\fP[=false]
+	log requests and debug details to stderr
+
+
+.SH EXAMPLE
+.EX
+  gerry change message 12345 -m "Better subject
+
+Body text."
+  gerry change message 12345 --from msg.txt
+
+.EE
+
+
+.SH SEE ALSO
+.PP
+\fBgerry-change(1)\fP

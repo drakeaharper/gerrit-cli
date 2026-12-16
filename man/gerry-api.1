@@ -1,0 +1,97 @@
+.nh
+.TH "GERRY" "1" "Jan 2026" "gerry" "User Commands"
+
+.SH NAME
+.PP
+gerry-api - Send any REST request to Gerrit (raw escape hatch)
+
+
+.SH SYNOPSIS
+.PP
+\fBgerry api   [flags]\fP
+
+
+.SH DESCRIPTION
+.PP
+Send a request to any Gerrit REST path with gerry's credentials, retries,
+dry-run and XSSI handling. The path is relative to the authenticated /a/ root;
+a leading /a/ is accepted and dropped. Query strings may be part of the path or
+passed with -q. JSON responses are printed indented; others are printed as-is.
+
+.PP
+Examples:
+  gerry api GET /config/server/version
+  gerry api GET '/changes/?q=status:open+owner:self&n=5'
+  gerry api GET /changes/12345/comments -q enable-context=true
+  gerry api POST /changes/12345/revisions/current/review --body '{"message":"LGTM"}' --dry-run
+  gerry api PUT /changes/12345/edit/src%2Fmain.go --raw-body main.go
+  gerry api GET /Documentation/ -q q=rebase --anonymous
+
+
+.SH OPTIONS
+.PP
+\fB--anonymous\fP[=false]
+	send without credentials and without the /a/ prefix
+
+.PP
+\fB--body\fP=""
+	JSON body: inline JSON, a file path, or - for stdin
+
+.PP
+\fB--decode\fP[=false]
+	base64-decode the response (file content endpoints)
+
+.PP
+\fB-h\fP, \fB--help\fP[=false]
+	help for api
+
+.PP
+\fB-q\fP, \fB--query\fP=[]
+	query parameter key=value (repeatable)
+
+.PP
+\fB--raw\fP[=false]
+	print the response body exactly as received
+
+.PP
+\fB--raw-body\fP=""
+	send a file (or - for stdin) as the body, unmodified
+
+.PP
+\fB--show-secret\fP[=false]
+	print secrets that would otherwise be redacted
+
+
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.PP
+\fB--config\fP=""
+	config file (default $GERRY_CONFIG or ~/.gerry/config.json)
+
+.PP
+\fB--dry-run\fP[=false]
+	print write requests to stderr instead of sending them
+
+.PP
+\fB--json\fP[=false]
+	print machine-readable JSON
+
+.PP
+\fB--no-color\fP[=false]
+	disable colored output (also NO_COLOR)
+
+.PP
+\fB--no-input\fP[=false]
+	never prompt; fail when a value is missing
+
+.PP
+\fB--timeout\fP=1m0s
+	timeout for each Gerrit request
+
+.PP
+\fB-v\fP, \fB--verbose\fP[=false]
+	log requests and debug details to stderr
+
+
+.SH SEE ALSO
+.PP
+\fBgerry(1)\fP

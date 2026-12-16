@@ -1,0 +1,69 @@
+.nh
+.TH "GERRY" "1" "Jan 2026" "gerry" "User Commands"
+
+.SH NAME
+.PP
+gerry-drafts - List, add, edit, delete and publish your draft comments
+
+
+.SH SYNOPSIS
+.PP
+\fBgerry drafts  [flags]\fP
+
+
+.SH DESCRIPTION
+.PP
+With only a change, lists your unpublished draft comments on it.
+Drafts are visible only to you until you publish them.
+
+
+.SH OPTIONS
+.PP
+\fB-h\fP, \fB--help\fP[=false]
+	help for drafts
+
+
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.PP
+\fB--config\fP=""
+	config file (default $GERRY_CONFIG or ~/.gerry/config.json)
+
+.PP
+\fB--dry-run\fP[=false]
+	print write requests to stderr instead of sending them
+
+.PP
+\fB--json\fP[=false]
+	print machine-readable JSON
+
+.PP
+\fB--no-color\fP[=false]
+	disable colored output (also NO_COLOR)
+
+.PP
+\fB--no-input\fP[=false]
+	never prompt; fail when a value is missing
+
+.PP
+\fB--timeout\fP=1m0s
+	timeout for each Gerrit request
+
+.PP
+\fB-v\fP, \fB--verbose\fP[=false]
+	log requests and debug details to stderr
+
+
+.SH EXAMPLE
+.EX
+  gerry drafts 12345
+  gerry drafts add 12345 -f src/app.ts -l 10 -m "Is this needed?"
+  gerry drafts edit 12345 <draft-id> -m "Reworded"
+  gerry drafts delete 12345 --all
+  gerry drafts publish 12345 -m "Second pass done"
+
+.EE
+
+
+.SH SEE ALSO
+.PP
+\fBgerry(1)\fP, \fBgerry-drafts-add(1)\fP, \fBgerry-drafts-delete(1)\fP, \fBgerry-drafts-edit(1)\fP, \fBgerry-drafts-publish(1)\fP

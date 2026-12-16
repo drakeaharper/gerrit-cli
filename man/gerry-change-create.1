@@ -1,0 +1,89 @@
+.nh
+.TH "GERRY" "1" "Jan 2026" "gerry" "User Commands"
+
+.SH NAME
+.PP
+gerry-change-create - Create an empty change on a branch
+
+
+.SH SYNOPSIS
+.PP
+\fBgerry change create [flags]\fP
+
+
+.SH DESCRIPTION
+.PP
+Create an empty change on a branch
+
+
+.SH OPTIONS
+.PP
+\fB--base-change\fP=""
+	base the new change on this change
+
+.PP
+\fB--branch\fP=""
+	target branch
+
+.PP
+\fB-h\fP, \fB--help\fP[=false]
+	help for create
+
+.PP
+\fB--project\fP=""
+	project to create the change in
+
+.PP
+\fB--subject\fP=""
+	commit subject
+
+.PP
+\fB--topic\fP=""
+	topic
+
+.PP
+\fB--wip\fP[=false]
+	create as work in progress
+
+
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.PP
+\fB--config\fP=""
+	config file (default $GERRY_CONFIG or ~/.gerry/config.json)
+
+.PP
+\fB--dry-run\fP[=false]
+	print write requests to stderr instead of sending them
+
+.PP
+\fB--json\fP[=false]
+	print machine-readable JSON
+
+.PP
+\fB--no-color\fP[=false]
+	disable colored output (also NO_COLOR)
+
+.PP
+\fB--no-input\fP[=false]
+	never prompt; fail when a value is missing
+
+.PP
+\fB--timeout\fP=1m0s
+	timeout for each Gerrit request
+
+.PP
+\fB-v\fP, \fB--verbose\fP[=false]
+	log requests and debug details to stderr
+
+
+.SH EXAMPLE
+.EX
+  gerry change create --project demo/app --branch main --subject "Spike: try widgets"
+  gerry change create --project demo/app --branch main --subject "Follow-up" --base-change 12345 --wip
+
+.EE
+
+
+.SH SEE ALSO
+.PP
+\fBgerry-change(1)\fP
