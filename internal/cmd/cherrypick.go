@@ -89,13 +89,10 @@ func runCherryPick(cmd *cobra.Command, args []string) error {
 	}
 
 	// Build the refs path
-	refsPath := fmt.Sprintf("refs/changes/%s/%s/%s",
-		getChangePrefix(changeID),
-		changeID,
-		patchsetNum)
+	refsPath := changeRef(change.ChangeNumber(), patchsetNum)
 
 	// Get git remote URL for the server
-	remoteURL := buildRemoteURL(cfg)
+	remoteURL := buildRemoteURL(cfg, change.Project)
 
 	fmt.Printf("Cherry-picking change %s (patchset %s) from %s...\n",
 		utils.BoldCyan(changeID),

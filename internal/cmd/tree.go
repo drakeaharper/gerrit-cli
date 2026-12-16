@@ -210,13 +210,10 @@ func runTreeSetup(cmd *cobra.Command, args []string) error {
 		utils.BoldYellow(patchsetNum))
 
 	// Build the refs path
-	refsPath := fmt.Sprintf("refs/changes/%s/%s/%s",
-		getChangePrefix(changeID),
-		changeID,
-		patchsetNum)
+	refsPath := changeRef(change.ChangeNumber(), patchsetNum)
 
 	// Get git remote URL
-	remoteURL := buildRemoteURL(cfg)
+	remoteURL := buildRemoteURL(cfg, change.Project)
 
 	// Fetch the change first
 	fmt.Print("Fetching change... ")
