@@ -76,25 +76,12 @@ func runVote(cmd *cobra.Command, args []string) error {
 	if cmd.Flags().Changed("verified") {
 		labels["Verified"] = voteVerified
 	}
-	for _, raw := range voteLabels {
-		name, val, ok := strings.Cut(raw, "=")
-		if !ok {
-			return fmt.Errorf("invalid --label value %q (expected NAME=VALUE)", raw)
-		}
-		name = strings.TrimSpace(name)
-		val = strings.TrimSpace(val)
-		if name == "" {
-			return fmt.Errorf("invalid --label value %q (empty name)", raw)
-		}
-		n, err := strconv.Atoi(strings.TrimPrefix(val, "+"))
-		if err != nil {
-			return fmt.Errorf("invalid --label value %q: %w", raw, err)
-		}
-		labels[name] = n
+	if err := parseLabels(voteLabels, labels); err != nil {
+		return err
 	}
 
 	if len(labels) == 0 && voteMessage == "" {
-		return fmt.Errorf("provide a vote flag (--cr, --qa, --pr, --lint, --verified, or -l NAME=VALUE) or a message (-m)")
+		return apperr.Usage("provide a vote flag (--cr, --qa, --pr, --lint, --verified, or -l NAME=VALUE) or a message (-m)")
 	}
 
 	_, client, err := loadConfigAndClient()
@@ -137,4 +124,21 @@ func formatVote(v int) string {
 		return fmt.Sprintf("+%d", v)
 	}
 	return strconv.Itoa(v)
+}
+
+// parseLabels reads NAME=VALUE pairs into labels.
+func parseLabels(raw []string, labels map[string]int) error {
+	for _, r := range raw {
+		name, val, ok := strings.Cut(r, "=")
+		name = strings.TrimSpace(name)
+		if !ok || name == "" {
+			return apperr.Usage("invalid --label value %q (expected NAME=VALUE)", r)
+		}
+		n, err := strconv.Atoi(strings.TrimPrefix(strings.TrimSpace(val), "+"))
+		if err != nil {
+			return apperr.Usage("invalid --label value %q: %v", r, err)
+		}
+		labels[name] = n
+	}
+	return nil
 }

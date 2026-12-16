@@ -25,7 +25,7 @@ type ReviewerInput struct {
 }
 
 type AttentionSetInput struct {
-	User   string `json:"user"`
+	User   string `json:"user,omitempty"`
 	Reason string `json:"reason"`
 	Notify string `json:"notify,omitempty"`
 }

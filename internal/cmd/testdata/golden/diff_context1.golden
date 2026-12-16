@@ -1,0 +1,11 @@
+--- a/src/widget.ts
++++ b/src/widget.ts
+@@ -6,3 +6,4 @@
+ line 6
+-old 7
++new 7
++new 7b
+ line 8
+@@ -113,1 +114,2 @@
+ line 113
++added at end

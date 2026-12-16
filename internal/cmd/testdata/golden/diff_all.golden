@@ -1,0 +1,25 @@
+--- a/img/logo.png
++++ b/img/logo.png
+Binary files differ
+--- a/src/old.ts
++++ b/src/moved.ts
+--- /dev/null
++++ b/src/new.ts
+@@ -0,0 +1,2 @@
++export const a = 1
++export const b = 2
+--- a/src/widget.ts
++++ b/src/widget.ts
+@@ -4,7 +4,8 @@
+ line 4
+ line 5
+ line 6
+-old 7
++new 7
++new 7b
+ line 8
+ line 9
+ line 10
+@@ -113,1 +114,2 @@
+ line 113
++added at end

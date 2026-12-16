@@ -23,6 +23,12 @@ Work in progress on the `gerry-overhaul` branch. See
 - `init` takes every value as a flag and reads the secret from
   stdin, so it runs without a terminal.
 - `show` as an alias of `details`.
+- Review commands: `files`, `diff` (unified, with `-U` and
+  `--base`), `cat`, `patch`, `related`, `messages`, `drafts`
+  (`add`, `edit`, `delete`, `publish`), `attention` (`add`,
+  `remove`), `reviewers` (`suggest`), `votes` (`delete`),
+  `review` (flags or a ReviewInput file), `submit`, `abandon`,
+  `restore`, `revert`, `wip`, `ready`, `topic`, `hashtags`.
 - Config from env alone: `GERRIT_URL` (or `GERRIT_SERVER`) plus
   `GERRIT_USER`. `GERRY_CONFIG` picks another config file.
 
@@ -35,6 +41,8 @@ Work in progress on the `gerry-overhaul` branch. See
   a message instead.
 - Logs go to stderr, so stdout stays parseable.
 - An env password is never written back to the config file.
+- `api --decode` asks Gerrit for base64, so file content and
+  patches decode instead of failing.
 
 ### Changed (deliberate breaks)
 

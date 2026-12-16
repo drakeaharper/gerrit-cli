@@ -198,7 +198,8 @@ func TestWriteCommandsSendTheRightRequests(t *testing.T) {
 		t.Errorf("stdout = %s", r.stdout)
 	}
 	wantCode(t, run(t, "", "share", "1001"), apperr.KindUsage)
-	wantCode(t, run(t, "", "vote", "1001"), apperr.KindOther)
+	wantCode(t, run(t, "", "vote", "1001"), apperr.KindUsage)
+	wantCode(t, run(t, "", "vote", "1001", "-l", "Verified"), apperr.KindUsage)
 
 	before := len(srv.Writes())
 	r = run(t, "", "--dry-run", "--json", "vote", "1001", "--cr", "-1")

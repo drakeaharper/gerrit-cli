@@ -130,6 +130,41 @@ An array of registry rows: `id`, `title`, `method`, `path`,
 `query`, `raw`, `requires` (`admin` or `permission`), `since`,
 `deprecated`, `sensitive`, `doc`, `group`, `params`, `doc_url`.
 
+## Gerrit objects passed through
+
+These commands print Gerrit's own JSON unchanged, so Gerrit's
+[REST docs](https://gerrit-review.googlesource.com/Documentation/rest-api-changes.html)
+are the field reference.
+
+| command | output |
+|---|---|
+| `files` | map of path to FileInfo |
+| `diff <change> <file>` | DiffInfo |
+| `diff <change> [file file...]` | map of path to DiffInfo (`/COMMIT_MSG` and other magic files left out when no file is named) |
+| `related` | RelatedChangesInfo |
+| `messages` | array of ChangeMessageInfo, after `--no-auto` and `-n` |
+| `drafts` | map of path to array of CommentInfo |
+| `attention` | array of AttentionSetInfo |
+| `reviewers` | array of ReviewerInfo |
+| `reviewers suggest` | array of SuggestedReviewerInfo |
+| `votes` | the change's `labels` object (DETAILED_LABELS) |
+| `review`, `drafts publish` | ReviewResult |
+| `submit`, `abandon`, `restore`, `revert` | ChangeInfo (for `revert`, the new change) |
+| `drafts add`, `drafts edit` | CommentInfo |
+
+## Small gerry objects
+
+| command | fields |
+|---|---|
+| `cat` | `file`, and `content` (UTF-8 text) or `content_base64` (anything else) |
+| `patch` | `patch` |
+| `topic` | `topic` (empty string when none) |
+| `hashtags` | `hashtags` (array) |
+| `wip`, `ready` | `change` |
+| `drafts delete` | `deleted` (array of draft IDs) |
+| `attention add` / `remove` | `added` / `removed` (array of accounts) |
+| `votes delete` | `change`, `account`, `label` |
+
 ## `api` and `call`
 
 Gerrit's response body with the XSSI prefix removed, pretty
