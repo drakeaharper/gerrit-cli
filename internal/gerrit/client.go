@@ -54,7 +54,10 @@ type Request struct {
 	Body        any
 	RawBody     []byte
 	ContentType string
-	Anonymous   bool
+	// Accept defaults to application/json. Gerrit sends file content and
+	// patches as base64 only when the client does not ask for JSON.
+	Accept    string
+	Anonymous bool
 }
 
 type Response struct {
@@ -226,7 +229,11 @@ func (c *Client) send(ctx context.Context, req Request, fullURL string, body []b
 	if contentType != "" {
 		hreq.Header.Set("Content-Type", contentType)
 	}
-	hreq.Header.Set("Accept", "application/json")
+	accept := req.Accept
+	if accept == "" {
+		accept = "application/json"
+	}
+	hreq.Header.Set("Accept", accept)
 	hreq.Header.Set("User-Agent", c.UserAgent)
 	if !req.Anonymous && c.User != "" {
 		hreq.SetBasicAuth(c.User, c.Password)

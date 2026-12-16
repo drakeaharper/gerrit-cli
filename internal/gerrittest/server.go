@@ -26,6 +26,7 @@ type Recorded struct {
 	Query  url.Values
 	Body   []byte
 	User   string
+	Accept string
 }
 
 func (r Recorded) JSON(t testing.TB, out any) {
@@ -132,7 +133,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	r.Body = io.NopCloser(bytes.NewReader(body))
 	user, _, _ := r.BasicAuth()
 	path := strings.TrimPrefix(r.URL.EscapedPath(), "/a/")
-	rec := Recorded{Method: r.Method, Path: path, Query: r.URL.Query(), Body: body, User: user}
+	rec := Recorded{Method: r.Method, Path: path, Query: r.URL.Query(), Body: body, User: user, Accept: r.Header.Get("Accept")}
 	s.mu.Lock()
 	s.requests = append(s.requests, rec)
 	routes := s.routes

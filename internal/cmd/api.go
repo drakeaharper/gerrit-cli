@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"bytes"
-	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -274,6 +273,9 @@ func send(cmd *cobra.Command, req gerrit.Request, sensitive bool) error {
 	if err != nil {
 		return err
 	}
+	if apiDecode {
+		req.Accept = "text/plain"
+	}
 	resp, err := s.client.Do(s.ctx, req)
 	if err != nil {
 		return err
@@ -283,9 +285,9 @@ func send(cmd *cobra.Command, req gerrit.Request, sensitive bool) error {
 	}
 	body := resp.Body
 	if apiDecode {
-		decoded, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(body)))
+		decoded, err := decodeContent(body, "response")
 		if err != nil {
-			return apperr.Wrap(apperr.KindOther, err, "response is not base64")
+			return err
 		}
 		_, err = stdout.Write(decoded)
 		return err
