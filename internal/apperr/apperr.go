@@ -134,7 +134,6 @@ func ExitCode(err error) int {
 	return KindOf(err).ExitCode()
 }
 
-
 func GerritDetails(err error) (*Error, bool) {
 	var e *Error
 	for errors.As(err, &e) {

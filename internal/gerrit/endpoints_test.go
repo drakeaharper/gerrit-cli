@@ -161,3 +161,21 @@ func TestFindAndSuggestEndpoints(t *testing.T) {
 		t.Errorf("groups = %v", groups)
 	}
 }
+
+func TestMatchEndpoint(t *testing.T) {
+	tests := []struct{ method, path, want string }{
+		{"GET", "/changes/1001", "change.get"},
+		{"GET", "changes/1001/detail", "change.get-detail"},
+		{"GET", "/changes/1001/revisions/current/files/src%2Fmain.go/content", "revision.get-content"},
+		{"GET", "/changes/?q=is:open", "change.query"},
+		{"PUT", "/accounts/self/password.http", "account.set-generate-http-password"},
+		{"POST", "/changes/1001/reviewers/pat/delete", "reviewer.delete-post"},
+		{"GET", "/plugins/example/custom-endpoint", ""},
+	}
+	for _, tt := range tests {
+		e, ok := MatchEndpoint(tt.method, tt.path)
+		if (tt.want == "") == ok || e.ID != tt.want {
+			t.Errorf("MatchEndpoint(%s %s) = %q, %v; want %q", tt.method, tt.path, e.ID, ok, tt.want)
+		}
+	}
+}

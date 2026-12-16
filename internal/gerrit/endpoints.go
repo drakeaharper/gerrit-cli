@@ -107,3 +107,38 @@ func SuggestEndpoints(q string) []string {
 }
 
 func (e Endpoint) String() string { return fmt.Sprintf("%s %s", e.Method, e.Path) }
+
+// MatchEndpoint finds the registry row whose template matches a concrete
+// method and path, such as one passed to gerry api.
+func MatchEndpoint(method, path string) (Endpoint, bool) {
+	path = "/" + strings.Trim(strings.SplitN(path, "?", 2)[0], "/")
+	var best Endpoint
+	bestLiteral := -1
+	for _, e := range Endpoints {
+		if !strings.EqualFold(e.Method, method) {
+			continue
+		}
+		tmpl := strings.TrimRight(e.Path, "/")
+		if ok, _ := regexp.MatchString(paramPattern.ReplaceAllString(regexpQuoteTemplate(tmpl), `[^/]+`), path); ok {
+			literal := len(paramPattern.ReplaceAllString(tmpl, ""))
+			if literal > bestLiteral {
+				best, bestLiteral = e, literal
+			}
+		}
+	}
+	return best, bestLiteral >= 0
+}
+
+func regexpQuoteTemplate(tmpl string) string {
+	var b strings.Builder
+	b.WriteString("^")
+	last := 0
+	for _, loc := range paramPattern.FindAllStringIndex(tmpl, -1) {
+		b.WriteString(regexp.QuoteMeta(tmpl[last:loc[0]]))
+		b.WriteString(tmpl[loc[0]:loc[1]])
+		last = loc[1]
+	}
+	b.WriteString(regexp.QuoteMeta(tmpl[last:]))
+	b.WriteString("/?$")
+	return b.String()
+}
