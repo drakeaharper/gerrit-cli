@@ -172,12 +172,12 @@ type threadView struct {
 
 func toThreadViews(threads [][]Comment) []threadView {
 	out := make([]threadView, 0, len(threads))
-	for i, thread := range threads {
+	for _, thread := range threads {
 		if len(thread) == 0 {
 			continue
 		}
 		root := thread[0]
-		tv := threadView{Index: i + 1, File: root.File, Line: root.Line, PatchSet: root.PatchSet, Resolved: !root.Unresolved}
+		tv := threadView{Index: root.ThreadIndex, File: root.File, Line: root.Line, PatchSet: root.PatchSet, Resolved: !root.Unresolved}
 		for _, c := range thread {
 			tv.Comments = append(tv.Comments, commentView{
 				ID: c.ID, PatchSet: c.PatchSet, Line: c.Line,

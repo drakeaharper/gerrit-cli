@@ -99,6 +99,9 @@ type Comment struct {
 	// RawUnresolved is the comment's own flag; Unresolved becomes the thread's.
 	RawUnresolved bool
 	InReplyTo     string
+	// ThreadIndex numbers threads over all of them, resolved or not, so an
+	// index means the same thread in every view and in --thread.
+	ThreadIndex int
 }
 
 func getCommentsREST(cfg *config.Config, changeID string) ([]Comment, error) {
@@ -148,6 +151,17 @@ func getOrderedThreads(cfg *config.Config, changeID string, includeResolved bool
 
 	threads := buildCommentThreads(comments)
 	threads = markThreadResolution(threads)
+	sort.SliceStable(threads, func(i, j int) bool {
+		if threads[i][0].File != threads[j][0].File {
+			return threads[i][0].File < threads[j][0].File
+		}
+		return threads[i][0].Line < threads[j][0].Line
+	})
+	for i := range threads {
+		for j := range threads[i] {
+			threads[i][j].ThreadIndex = i + 1
+		}
+	}
 
 	if !includeResolved {
 		var filtered [][]Comment
@@ -159,13 +173,6 @@ func getOrderedThreads(cfg *config.Config, changeID string, includeResolved bool
 		threads = filtered
 	}
 
-	sort.Slice(threads, func(i, j int) bool {
-		if threads[i][0].File != threads[j][0].File {
-			return threads[i][0].File < threads[j][0].File
-		}
-		return threads[i][0].Line < threads[j][0].Line
-	})
-
 	return threads, nil
 }
 
@@ -175,12 +182,12 @@ func displayThreads(threads [][]Comment) {
 		thread []Comment
 	}
 	fileThreads := make(map[string][]indexedThread)
-	for i, thread := range threads {
+	for _, thread := range threads {
 		if len(thread) == 0 {
 			continue
 		}
 		fileName := thread[0].File
-		fileThreads[fileName] = append(fileThreads[fileName], indexedThread{index: i + 1, thread: thread})
+		fileThreads[fileName] = append(fileThreads[fileName], indexedThread{index: thread[0].ThreadIndex, thread: thread})
 	}
 
 	fileNames := make([]string, 0, len(fileThreads))

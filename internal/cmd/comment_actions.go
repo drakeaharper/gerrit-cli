@@ -139,10 +139,17 @@ func loadConfigAndClient() (*config.Config, *gerrit.RESTClient, error) {
 
 func selectThread(threads [][]Comment, threadIdx int, label string) ([]Comment, error) {
 	if threadIdx > 0 {
-		if threadIdx > len(threads) {
-			return nil, apperr.Usage("thread index %d out of range (1-%d)", threadIdx, len(threads))
+		var have []string
+		for _, thread := range threads {
+			if len(thread) == 0 {
+				continue
+			}
+			if thread[0].ThreadIndex == threadIdx {
+				return thread, nil
+			}
+			have = append(have, strconv.Itoa(thread[0].ThreadIndex))
 		}
-		return threads[threadIdx-1], nil
+		return nil, apperr.Usage("no thread %d to act on here (choose from %s; 'gerry comments <change> --all' lists every thread)", threadIdx, strings.Join(have, ", "))
 	}
 
 	options := make([]string, len(threads))
@@ -159,7 +166,7 @@ func selectThread(threads [][]Comment, threadIdx int, label string) ([]Comment, 
 		if first.Line > 0 {
 			lineStr = fmt.Sprintf(":%d", first.Line)
 		}
-		options[i] = fmt.Sprintf("[%d] %s%s (%s) — %s", i+1, first.File, lineStr, first.Author, msg)
+		options[i] = fmt.Sprintf("[%d] %s%s (%s) — %s", first.ThreadIndex, first.File, lineStr, first.Author, msg)
 	}
 
 	var selected int
