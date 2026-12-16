@@ -15,7 +15,7 @@ gerry team [flags]
 ```
       --all-verified    Include changes with all verified states (default: only Verified+1)
       --detailed        Show detailed information
-  -f, --filter string   Additional Gerrit query filter (e.g., 'ownerin:learning-experience' or '-owner:user@example.com')
+  -f, --filter string   Additional Gerrit query filter (e.g., 'ownerin:demo-team' or '-owner:user@example.com')
   -h, --help            help for team
   -n, --limit int       Maximum number of changes to show (default 25)
       --status string   Filter by status (open, merged, abandoned) (default "open")

@@ -1,0 +1,68 @@
+.nh
+.TH "GERRY" "1" "Jan 2026" "gerry" "User Commands"
+
+.SH NAME
+.PP
+gerry-saved - Name Gerrit queries you run often
+
+
+.SH SYNOPSIS
+.PP
+\fBgerry saved [flags]\fP
+
+
+.SH DESCRIPTION
+.PP
+Saved searches live in the config file under saved_searches. Run one
+with 'gerry search --saved NAME', adding more terms after it if needed.
+
+
+.SH OPTIONS
+.PP
+\fB-h\fP, \fB--help\fP[=false]
+	help for saved
+
+
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.PP
+\fB--config\fP=""
+	config file (default $GERRY_CONFIG or ~/.gerry/config.json)
+
+.PP
+\fB--dry-run\fP[=false]
+	print write requests to stderr instead of sending them
+
+.PP
+\fB--json\fP[=false]
+	print machine-readable JSON
+
+.PP
+\fB--no-color\fP[=false]
+	disable colored output (also NO_COLOR)
+
+.PP
+\fB--no-input\fP[=false]
+	never prompt; fail when a value is missing
+
+.PP
+\fB--timeout\fP=1m0s
+	timeout for each Gerrit request
+
+.PP
+\fB-v\fP, \fB--verbose\fP[=false]
+	log requests and debug details to stderr
+
+
+.SH EXAMPLE
+.EX
+  gerry saved add mine-ui "owner:self status:open project:demo/app"
+  gerry search --saved mine-ui is:wip
+  gerry saved
+  gerry saved rm mine-ui
+
+.EE
+
+
+.SH SEE ALSO
+.PP
+\fBgerry(1)\fP, \fBgerry-saved-add(1)\fP, \fBgerry-saved-rm(1)\fP

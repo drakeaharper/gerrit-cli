@@ -21,9 +21,10 @@ operator is supported.
 
 .PP
 Examples:
-  gerry search "owner:ashafovaloff@instructure.com status:open i18next migrate label:Verified+1"
-  gerry search "project:canvas-lms status:merged"
+  gerry search "owner:pat@example.com status:open i18next migrate label:Verified+1"
+  gerry search "project:demo/app status:merged"
   gerry search 'message:"fix flaky" status:open'
+  gerry search --saved mine-ui is:wip
 
 
 .SH OPTIONS
@@ -38,6 +39,10 @@ Examples:
 .PP
 \fB-n\fP, \fB--limit\fP=25
 	Maximum number of changes to show
+
+.PP
+\fB--saved\fP=""
+	run a saved search (see 'gerry saved'), adding any other terms
 
 
 .SH OPTIONS INHERITED FROM PARENT COMMANDS

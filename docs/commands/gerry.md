@@ -81,6 +81,7 @@ For scripts and agents:
 * [gerry revert](gerry_revert.md)	 - Create a change that reverts a merged change
 * [gerry review](gerry_review.md)	 - Send a full review: message, votes, drafts, reviewers
 * [gerry reviewers](gerry_reviewers.md)	 - List reviewers and CCs, or suggest new ones
+* [gerry saved](gerry_saved.md)	 - Name Gerrit queries you run often
 * [gerry search](gerry_search.md)	 - Search changes with a raw Gerrit query
 * [gerry server](gerry_server.md)	 - Read the server's version, config and capabilities
 * [gerry share](gerry_share.md)	 - Add reviewers or CCs to a change
@@ -92,9 +93,10 @@ For scripts and agents:
 * [gerry tree](gerry_tree.md)	 - Manage git worktrees for Gerrit changes
 * [gerry trees](gerry_trees.md)	 - List all git worktrees
 * [gerry unshare](gerry_unshare.md)	 - Remove reviewers or CCs from changes (defaults to you)
-* [gerry update](gerry_update.md)	 - Update gerry to the latest version
+* [gerry update](gerry_update.md)	 - Update gerry from its source checkout
 * [gerry version](gerry_version.md)	 - Print the version number of gerry
 * [gerry vote](gerry_vote.md)	 - Vote on review labels for a change
 * [gerry votes](gerry_votes.md)	 - Show every vote on a change, or delete one
+* [gerry watch](gerry_watch.md)	 - Wait until a change is verified, merged, submittable, or changes at all
 * [gerry wip](gerry_wip.md)	 - Mark a change work in progress
 

@@ -171,7 +171,7 @@ fall out of date.
 gerry team
 
 # Filter to changes from your team
-gerry team -f "ownerin:learning-experience"
+gerry team -f "ownerin:demo-team"
 
 # Check details on an interesting change
 gerry details 384465
@@ -190,7 +190,7 @@ gerry cherry 384465
 **Sharing changes with your team:**
 ```bash
 # Add your team as CC on a change
-gerry share 384465 --cc learning-experience
+gerry share 384465 --cc demo-team
 
 # Add specific reviewers
 gerry share 384465 -r alice -r bob
@@ -265,16 +265,16 @@ target author. Comments stay grouped into their reply threads.
 gerry comments mine
 
 # Your review comments on one author's changes, as JSON for further analysis
-gerry comments mine --owner ashafovaloff@instructure.com --format json -o review-log.json
+gerry comments mine --owner pat@example.com --format json -o review-log.json
 
 # Include the replies you got, so each thread reads as a conversation
-gerry comments mine --owner ashafovaloff@instructure.com --thread
+gerry comments mine --owner pat@example.com --thread
 
 # Only what is still unresolved, this quarter, in one repo
-gerry comments mine --unresolved --since 2026-04-01 --project canvas-lms
+gerry comments mine --unresolved --since 2026-04-01 --project demo/app
 
 # Someone else's review comments, as a markdown digest
-gerry comments mine --author ashafovaloff@instructure.com --format markdown
+gerry comments mine --author pat@example.com --format markdown
 ```
 
 | Flag | Purpose |
@@ -320,7 +320,7 @@ gerry comment 384465 -m "responded to the feedback above"
 gerry analyze --start-date 2025-01-01 --end-date 2025-12-31
 
 # Analyze a specific repository
-gerry analyze --repo canvas-lms --start-date 2025-01-01
+gerry analyze --repo demo/app --start-date 2025-01-01
 
 # Export to different formats
 gerry analyze --start-date 2025-01-01 --format json -o report.json
@@ -523,7 +523,7 @@ Show changes where you are a reviewer or CC'd.
 - `--detailed`: Show detailed information
 - `--status`: Filter by status (open, merged, abandoned)
 - `--all-verified`: Include changes with all verified states (default: only Verified+1)
-- `-f, --filter`: Additional Gerrit query filter (e.g., `ownerin:learning-experience`)
+- `-f, --filter`: Additional Gerrit query filter (e.g., `ownerin:demo-team`)
 - `-n, --limit`: Maximum number of changes to show (default 25)
 
 Uses the same abbreviated columns as `gerry list`: `CR`, `QR`, `LR`, `V` (Verified), `M` (Mergeable), plus compact relative times in `Updated`.
@@ -536,7 +536,7 @@ Add reviewers or CCs to a change.
 Examples:
 ```bash
 gerry share 12345 -r john.doe
-gerry share 12345 --cc learning-experience
+gerry share 12345 --cc demo-team
 gerry share 12345 -r alice -r bob --cc my-team
 ```
 

@@ -10,9 +10,10 @@ The query is passed through to Gerrit unchanged, so any Gerrit search
 operator is supported.
 
 Examples:
-  gerry search "owner:ashafovaloff@instructure.com status:open i18next migrate label:Verified+1"
-  gerry search "project:canvas-lms status:merged"
+  gerry search "owner:pat@example.com status:open i18next migrate label:Verified+1"
+  gerry search "project:demo/app status:merged"
   gerry search 'message:"fix flaky" status:open'
+  gerry search --saved mine-ui is:wip
 
 ```
 gerry search QUERY [flags]
@@ -21,9 +22,10 @@ gerry search QUERY [flags]
 ### Options
 
 ```
-      --detailed    Show detailed information
-  -h, --help        help for search
-  -n, --limit int   Maximum number of changes to show (default 25)
+      --detailed       Show detailed information
+  -h, --help           help for search
+  -n, --limit int      Maximum number of changes to show (default 25)
+      --saved string   run a saved search (see 'gerry saved'), adding any other terms
 ```
 
 ### Options inherited from parent commands

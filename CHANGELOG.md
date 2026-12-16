@@ -46,6 +46,12 @@ Work in progress on the `gerry-overhaul` branch. See
   refused unless writes are allowed.
 - A Claude Code plugin (`.claude-plugin/`) with a `gerry` skill
   and the MCP server.
+- `saved` (`add`, `rm`) and `search --saved NAME` for named queries.
+- `watch <change> --until verified|merged|submittable|change`.
+- `update` checks that it runs in a gerry checkout with no
+  uncommitted changes, refuses to replace a file that is not gerry,
+  installs by rename instead of overwriting, and supports
+  `--dry-run`.
 - `call` accepts an endpoint's query parameters as `key=value`
   arguments, not only with `-q`.
 - Config from env alone: `GERRIT_URL` (or `GERRIT_SERVER`) plus
@@ -60,6 +66,9 @@ Work in progress on the `gerry-overhaul` branch. See
   a message instead.
 - Logs go to stderr, so stdout stays parseable.
 - An env password is never written back to the config file.
+- `fetch`, `cherry` and `tree` fetch from the change's own project
+  and build the ref from its number, so they work for changes in
+  other projects, changes named by Change-Id, and changes below 10.
 - Thread indexes now mean the same thread everywhere. Before,
   `comments --all` numbered all threads while `reply` and
   `resolve` numbered only the ones they could act on, so `-t`
@@ -82,5 +91,6 @@ Work in progress on the `gerry-overhaul` branch. See
 - **Thread numbers can change.** `gerry comments` now numbers
   threads over all of them, resolved included, so an open thread
   may show as `[2]` where it used to be `[1]`.
+- `update` pulls with `--ff-only` and stops on a dirty checkout.
 - Queries are passed to Gerrit as typed. Callers that escaped
   queries themselves no longer need to.

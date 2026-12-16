@@ -1,21 +1,32 @@
 ## gerry update
 
-Update gerry to the latest version
+Update gerry from its source checkout
 
 ### Synopsis
 
-Update gerry to the latest version by pulling from git and rebuilding.
-This command must be run from within the gerry source directory.
+Pull the gerry source checkout you are in, rebuild it, and install the new
+binary where gerry is installed now.
+
+It refuses to run outside a gerry checkout, to pull over uncommitted
+changes, and to replace a file at the install path that is not gerry.
+--dry-run shows what it would do.
 
 ```
 gerry update [flags]
+```
+
+### Examples
+
+```
+  cd ~/code/gerrit-cli && gerry update
+  gerry update --skip-pull --dry-run
 ```
 
 ### Options
 
 ```
   -h, --help        help for update
-      --skip-pull   Skip git pull and just rebuild
+      --skip-pull   rebuild the checkout as it is, without git pull
 ```
 
 ### Options inherited from parent commands

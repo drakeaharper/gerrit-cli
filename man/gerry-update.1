@@ -3,7 +3,7 @@
 
 .SH NAME
 .PP
-gerry-update - Update gerry to the latest version
+gerry-update - Update gerry from its source checkout
 
 
 .SH SYNOPSIS
@@ -13,8 +13,13 @@ gerry-update - Update gerry to the latest version
 
 .SH DESCRIPTION
 .PP
-Update gerry to the latest version by pulling from git and rebuilding.
-This command must be run from within the gerry source directory.
+Pull the gerry source checkout you are in, rebuild it, and install the new
+binary where gerry is installed now.
+
+.PP
+It refuses to run outside a gerry checkout, to pull over uncommitted
+changes, and to replace a file at the install path that is not gerry.
+--dry-run shows what it would do.
 
 
 .SH OPTIONS
@@ -24,7 +29,7 @@ This command must be run from within the gerry source directory.
 
 .PP
 \fB--skip-pull\fP[=false]
-	Skip git pull and just rebuild
+	rebuild the checkout as it is, without git pull
 
 
 .SH OPTIONS INHERITED FROM PARENT COMMANDS
@@ -55,6 +60,14 @@ This command must be run from within the gerry source directory.
 .PP
 \fB-v\fP, \fB--verbose\fP[=false]
 	log requests and debug details to stderr
+
+
+.SH EXAMPLE
+.EX
+  cd ~/code/gerrit-cli && gerry update
+  gerry update --skip-pull --dry-run
+
+.EE
 
 
 .SH SEE ALSO

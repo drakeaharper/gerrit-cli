@@ -22,7 +22,7 @@ they cast on the change.
 Examples:
   gerry unshare 12345
   gerry unshare 12345 23456 34567
-  gerry unshare 12345 -r john.doe -r learning-experience`,
+  gerry unshare 12345 -r john.doe -r demo-team`,
 	Args: cobra.MinimumNArgs(1),
 	RunE: runUnshare,
 }

@@ -42,7 +42,7 @@ Examples:
   gerry analyze --start-date 2025-01-01 --end-date 2025-12-31
 
   # Analyze a specific repository
-  gerry analyze --repo canvas-lms --start-date 2025-01-01
+  gerry analyze --repo demo/app --start-date 2025-01-01
 
   # Save output to a file
   gerry analyze --start-date 2025-01-01 --output analysis.md
@@ -51,7 +51,7 @@ Examples:
   gerry analyze --start-date 2025-01-01 --format json --output changes.json
 
   # Analyze last 30 days in a specific repo
-  gerry analyze --repo canvas-lms --start-date 2025-11-10 --end-date 2025-12-10
+  gerry analyze --repo demo/app --start-date 2025-11-10 --end-date 2025-12-10
 `,
 	RunE: runAnalyze,
 }

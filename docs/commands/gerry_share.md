@@ -8,7 +8,7 @@ Add reviewers or CCs to a Gerrit change.
 
 Examples:
   gerry share 12345 -r john.doe
-  gerry share 12345 --cc learning-experience
+  gerry share 12345 --cc demo-team
   gerry share 12345 -r alice -r bob --cc my-team
 
 ```

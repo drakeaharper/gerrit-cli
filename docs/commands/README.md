@@ -118,6 +118,9 @@ Generated from the binary by `go run ./cmd/gendocs`; do not edit by hand.
 | [`gerry review`](gerry_review.md) | Send a full review: message, votes, drafts, reviewers |
 | [`gerry reviewers`](gerry_reviewers.md) | List reviewers and CCs, or suggest new ones |
 | [`gerry reviewers suggest`](gerry_reviewers_suggest.md) | Suggest people or groups to review a change |
+| [`gerry saved`](gerry_saved.md) | Name Gerrit queries you run often |
+| [`gerry saved add`](gerry_saved_add.md) | Save a query under a name (replaces one with the same name) |
+| [`gerry saved rm`](gerry_saved_rm.md) | Forget a saved query |
 | [`gerry search`](gerry_search.md) | Search changes with a raw Gerrit query |
 | [`gerry server`](gerry_server.md) | Read the server's version, config and capabilities |
 | [`gerry server capabilities`](gerry_server_capabilities.md) | List the global capabilities the server defines |
@@ -139,9 +142,10 @@ Generated from the binary by `go run ./cmd/gendocs`; do not edit by hand.
 | [`gerry tree setup`](gerry_tree_setup.md) | Create a worktree for a Gerrit change or new work |
 | [`gerry trees`](gerry_trees.md) | List all git worktrees |
 | [`gerry unshare`](gerry_unshare.md) | Remove reviewers or CCs from changes (defaults to you) |
-| [`gerry update`](gerry_update.md) | Update gerry to the latest version |
+| [`gerry update`](gerry_update.md) | Update gerry from its source checkout |
 | [`gerry version`](gerry_version.md) | Print the version number of gerry |
 | [`gerry vote`](gerry_vote.md) | Vote on review labels for a change |
 | [`gerry votes`](gerry_votes.md) | Show every vote on a change, or delete one |
 | [`gerry votes delete`](gerry_votes_delete.md) | Delete a vote (your own by default) |
+| [`gerry watch`](gerry_watch.md) | Wait until a change is verified, merged, submittable, or changes at all |
 | [`gerry wip`](gerry_wip.md) | Mark a change work in progress |

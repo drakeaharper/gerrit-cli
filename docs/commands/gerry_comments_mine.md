@@ -19,16 +19,16 @@ Examples:
   gerry comments mine
 
   # Your review comments on one author's changes, as JSON for further analysis
-  gerry comments mine --owner ashafovaloff@instructure.com --format json -o review-log.json
+  gerry comments mine --owner pat@example.com --format json -o review-log.json
 
   # Include the replies you got, so each thread reads as a conversation
-  gerry comments mine --owner ashafovaloff@instructure.com --thread
+  gerry comments mine --owner pat@example.com --thread
 
   # Only what is still unresolved, this quarter, in one repo
-  gerry comments mine --unresolved --since 2026-04-01 --project canvas-lms
+  gerry comments mine --unresolved --since 2026-04-01 --project demo/app
 
   # Someone else's review comments, as a markdown digest
-  gerry comments mine --author ashafovaloff@instructure.com --format markdown
+  gerry comments mine --author pat@example.com --format markdown
 
 ```
 gerry comments mine [flags]
