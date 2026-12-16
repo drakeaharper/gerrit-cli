@@ -3,7 +3,6 @@ package cmd
 import (
 	"encoding/json"
 	"fmt"
-	"net/url"
 	"os"
 	"regexp"
 	"sort"
@@ -159,7 +158,7 @@ func runCommentsMine(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("--page-size must be at least 1")
 	}
 
-	client := gerrit.NewRESTClient(cfg)
+	client := restClient(cfg)
 
 	author, err := resolveAccount(client, mineAuthor)
 	if err != nil {
@@ -252,7 +251,7 @@ func resolveAccount(client *gerrit.RESTClient, who string) (*gerrit.Account, err
 		return client.GetSelf()
 	}
 
-	accounts, err := client.QueryAccounts(url.QueryEscape(who))
+	accounts, err := client.QueryAccounts(who)
 	if err != nil {
 		return nil, err
 	}
@@ -269,7 +268,6 @@ func resolveAccount(client *gerrit.RESTClient, who string) (*gerrit.Account, err
 // crawlChanges pages through the search API until the query is exhausted or the
 // limit is reached. limit <= 0 means every matching change.
 func crawlChanges(client *gerrit.RESTClient, query string, limit, pageSize int) ([]gerrit.Change, error) {
-	encoded := url.QueryEscape(query)
 	var all []gerrit.Change
 
 	for start := 0; ; {
@@ -278,7 +276,7 @@ func crawlChanges(client *gerrit.RESTClient, query string, limit, pageSize int) 
 			n = limit - len(all)
 		}
 
-		page, err := client.ListChangesPage(encoded, n, start)
+		page, err := client.ListChangesPage(query, n, start)
 		if err != nil {
 			return nil, err
 		}

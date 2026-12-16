@@ -48,15 +48,9 @@ func runSearch(cmd *cobra.Command, args []string) error {
 	query := strings.Join(args, " ")
 	utils.Debugf("Query: %s", query)
 
-	// Try REST API first, fall back to SSH if needed
 	changes, err := listChangesREST(cfg, query, searchLimit)
 	if err != nil {
-		utils.Warnf("REST API failed: %v", err)
-		utils.Info("Falling back to SSH...")
-		changes, err = listChangesSSH(cfg, query, searchLimit)
-		if err != nil {
-			return fmt.Errorf("failed to search changes: %w", err)
-		}
+		return err
 	}
 
 	if len(changes) == 0 {

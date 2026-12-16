@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/drakeaharper/gerrit-cli/internal/config"
-	"github.com/drakeaharper/gerrit-cli/internal/gerrit"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
 	"github.com/spf13/cobra"
 )
@@ -47,7 +46,7 @@ func runUnshare(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("invalid configuration: %w", err)
 	}
 
-	client := gerrit.NewRESTClient(cfg)
+	client := restClient(cfg)
 
 	accounts := unshareReviewers
 	if len(accounts) == 0 {

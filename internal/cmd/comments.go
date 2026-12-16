@@ -1,7 +1,6 @@
 package cmd
 
 import (
-	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
@@ -83,13 +82,11 @@ func runComments(cmd *cobra.Command, args []string) error {
 
 // Comment is the display-layer representation of a comment, normalized across API sources.
 type Comment struct {
-	ID       string
-	PatchSet int
-	File     string
-	Line     int
-	Author   string
-	// AuthorEmail and AuthorID identify the author for filtering. Both are
-	// empty/zero on the SSH path, which only reports a display name.
+	ID          string
+	PatchSet    int
+	File        string
+	Line        int
+	Author      string
 	AuthorEmail string
 	AuthorID    int
 	Message     string
@@ -99,45 +96,12 @@ type Comment struct {
 }
 
 func getCommentsREST(cfg *config.Config, changeID string) ([]Comment, error) {
-	client := gerrit.NewRESTClient(cfg)
-	commentsData, err := client.GetChangeComments(changeID)
+	commentsData, err := restClient(cfg).GetChangeComments(changeID)
 	if err != nil {
 		return nil, err
 	}
 
 	return parseRESTComments(commentsData), nil
-}
-
-func getCommentsSSH(cfg *config.Config, changeID string) ([]Comment, error) {
-	client := gerrit.NewSSHClient(cfg)
-
-	output, err := client.GetChangeDetails(changeID)
-	if err != nil {
-		return nil, err
-	}
-
-	// Parse the JSON output — SSH returns untyped data for comments
-	lines := strings.Split(strings.TrimSpace(output), "\n")
-
-	for _, line := range lines {
-		if strings.TrimSpace(line) == "" {
-			continue
-		}
-
-		var changeData map[string]interface{}
-		if err := json.Unmarshal([]byte(line), &changeData); err != nil {
-			utils.Debugf("Failed to parse line: %s", line)
-			continue
-		}
-
-		if _, hasType := changeData["type"]; hasType {
-			continue
-		}
-
-		return parseSSHComments(changeData), nil
-	}
-
-	return nil, nil
 }
 
 func parseRESTComments(commentsData map[string][]gerrit.CommentInfo) []Comment {
@@ -164,55 +128,11 @@ func parseRESTComments(commentsData map[string][]gerrit.CommentInfo) []Comment {
 	return comments
 }
 
-func parseSSHComments(changeData map[string]interface{}) []Comment {
-	var comments []Comment
-
-	if commentsSection, ok := changeData["comments"].([]interface{}); ok {
-		for _, commentData := range commentsSection {
-			if comment, ok := commentData.(map[string]interface{}); ok {
-				c := Comment{
-					Message: getSSHStringValue(comment, "message"),
-					Updated: getSSHStringValue(comment, "timestamp"),
-					File:    getSSHStringValue(comment, "file"),
-				}
-
-				if line, ok := comment["line"].(float64); ok {
-					c.Line = int(line)
-				}
-
-				if reviewer, ok := comment["reviewer"].(map[string]interface{}); ok {
-					c.Author = getAuthorName(reviewer)
-				}
-
-				comments = append(comments, c)
-			}
-		}
-	}
-
-	return comments
-}
-
-// getSSHStringValue reads a string from a raw SSH JSON map.
-func getSSHStringValue(data map[string]interface{}, key string) string {
-	if val, ok := data[key]; ok {
-		if s, ok := val.(string); ok {
-			return s
-		}
-		return fmt.Sprintf("%v", val)
-	}
-	return ""
-}
-
 // getOrderedThreads fetches comments and returns ordered, filtered threads.
 func getOrderedThreads(cfg *config.Config, changeID string, includeResolved bool) ([][]Comment, error) {
 	comments, err := getCommentsREST(cfg, changeID)
 	if err != nil {
-		utils.Warnf("REST API failed: %v", err)
-		utils.Info("Falling back to SSH...")
-		comments, err = getCommentsSSH(cfg, changeID)
-		if err != nil {
-			return nil, fmt.Errorf("failed to get comments: %w", err)
-		}
+		return nil, err
 	}
 
 	if len(comments) == 0 {

@@ -20,7 +20,7 @@ var detailsCmd = &cobra.Command{
 	Short: "Show change details",
 	Long:  `Show comprehensive information about a change including files, reviewers, and scores.`,
 	Args:  cobra.ExactArgs(1),
-	RunE: runDetails,
+	RunE:  runDetails,
 }
 
 func init() {
@@ -46,12 +46,7 @@ func runDetails(cmd *cobra.Command, args []string) error {
 
 	change, err := getChangeDetailsREST(cfg, changeID)
 	if err != nil {
-		utils.Warnf("REST API failed: %v", err)
-		utils.Info("Falling back to SSH...")
-		change, err = getChangeDetailsSSH(cfg, changeID)
-		if err != nil {
-			return fmt.Errorf("failed to get change details: %w", err)
-		}
+		return err
 	}
 
 	displayChangeDetails(change)
@@ -64,19 +59,7 @@ func runDetails(cmd *cobra.Command, args []string) error {
 }
 
 func getChangeDetailsREST(cfg *config.Config, changeID string) (*gerrit.Change, error) {
-	client := gerrit.NewRESTClient(cfg)
-	return client.GetChange(changeID)
-}
-
-func getChangeDetailsSSH(cfg *config.Config, changeID string) (*gerrit.Change, error) {
-	client := gerrit.NewSSHClient(cfg)
-
-	output, err := client.GetChangeDetails(changeID)
-	if err != nil {
-		return nil, err
-	}
-
-	return parseSSHChangeDetail(output)
+	return restClient(cfg).GetChange(changeID)
 }
 
 func displayChangeDetails(change *gerrit.Change) {
@@ -217,7 +200,7 @@ func displayChangeFiles(cfg *config.Config, changeID string, change *gerrit.Chan
 		return
 	}
 
-	client := gerrit.NewRESTClient(cfg)
+	client := restClient(cfg)
 	files, err := client.GetChangeFiles(changeID, change.CurrentRevision)
 	if err != nil {
 		fmt.Printf("  %s: %v\n", utils.Gray("Could not fetch files"), err)

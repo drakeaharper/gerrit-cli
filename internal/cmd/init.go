@@ -7,7 +7,6 @@ import (
 
 	"github.com/AlecAivazis/survey/v2"
 	"github.com/drakeaharper/gerrit-cli/internal/config"
-	"github.com/drakeaharper/gerrit-cli/internal/gerrit"
 	"github.com/fatih/color"
 	"github.com/spf13/cobra"
 )
@@ -16,7 +15,7 @@ var initCmd = &cobra.Command{
 	Use:   "init",
 	Short: "Initialize gerry configuration",
 	Long:  `Interactive setup wizard to configure your Gerrit connection.`,
-	RunE: runInit,
+	RunE:  runInit,
 }
 
 func runInit(cmd *cobra.Command, args []string) error {
@@ -77,20 +76,6 @@ func runInit(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	// Inform user about SSH key handling
-	fmt.Println("\nNote: SSH key selection will be handled by your SSH client configuration (~/.ssh/config)")
-	fmt.Println("Make sure your SSH keys are set up correctly for", cfg.Server)
-
-	// Test SSH connection
-	fmt.Print("\nTesting SSH connection... ")
-	sshClient := gerrit.NewSSHClient(cfg)
-	if err := sshClient.TestConnection(); err != nil {
-		fmt.Println(color.RedString("FAILED"))
-		fmt.Printf("Error: %v\n", err)
-		return fmt.Errorf("SSH connection failed, check your SSH configuration")
-	}
-	fmt.Println(color.GreenString("SUCCESS"))
-
 	// HTTP Password
 	hadPassword := cfg.HTTPPassword != ""
 	httpPortDefault := ""
@@ -141,7 +126,7 @@ func runInit(cmd *cobra.Command, args []string) error {
 
 		// Test REST connection
 		fmt.Print("Testing REST API connection... ")
-		restClient := gerrit.NewRESTClient(cfg)
+		restClient := restClient(cfg)
 		if err := restClient.TestConnection(); err != nil {
 			fmt.Println(color.RedString("FAILED"))
 			fmt.Printf("Error: %v\n", err)

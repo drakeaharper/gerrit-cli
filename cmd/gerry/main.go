@@ -12,7 +12,5 @@ var (
 )
 
 func main() {
-	if err := cmd.Execute(Version, BuildTime); err != nil {
-		os.Exit(1)
-	}
+	os.Exit(cmd.Execute(Version, BuildTime))
 }

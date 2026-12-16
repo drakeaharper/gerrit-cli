@@ -24,7 +24,7 @@ var cherryPickCmd = &cobra.Command{
 	Short:   "Cherry-pick a change",
 	Long:    `Fetch and cherry-pick a change. If patchset is not specified, uses the current patch set.`,
 	Args:    cobra.RangeArgs(1, 2),
-	RunE: runCherryPick,
+	RunE:    runCherryPick,
 }
 
 func init() {

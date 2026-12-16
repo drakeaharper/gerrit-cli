@@ -1,11 +1,13 @@
 package cmd
 
 import (
+	"context"
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
 	"net/url"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -68,11 +70,11 @@ func init() {
 }
 
 type AnalysisData struct {
-	StartDate    string         `json:"start_date"`
-	EndDate      string         `json:"end_date"`
-	Repository   string         `json:"repository,omitempty"`
-	GeneratedAt  string         `json:"generated_at"`
-	TotalChanges int            `json:"total_changes"`
+	StartDate    string          `json:"start_date"`
+	EndDate      string          `json:"end_date"`
+	Repository   string          `json:"repository,omitempty"`
+	GeneratedAt  string          `json:"generated_at"`
+	TotalChanges int             `json:"total_changes"`
 	Changes      []gerrit.Change `json:"changes"`
 }
 
@@ -100,10 +102,14 @@ func runAnalyze(cmd *cobra.Command, args []string) error {
 		utils.Info("Analyzing all repositories")
 	}
 
-	timeout := time.Duration(analyzeTimeout) * time.Second
-	utils.Debugf("Using timeout: %v", timeout)
-	client := gerrit.NewRESTClientWithTimeout(cfg, timeout)
-	changes, err := fetchAllChangesWithPagination(client)
+	client, err := newClient(cfg)
+	if err != nil {
+		return err
+	}
+	if !cmd.Flags().Changed("timeout") || timeout == 0 {
+		client.Timeout = time.Duration(analyzeTimeout) * time.Second
+	}
+	changes, err := fetchAllChangesWithPagination(cmd.Context(), client)
 	if err != nil {
 		return fmt.Errorf("failed to fetch changes: %w", err)
 	}
@@ -113,7 +119,7 @@ func runAnalyze(cmd *cobra.Command, args []string) error {
 		return nil
 	}
 
-	fmt.Printf("%s Fetched %d total changes\n", color.GreenString("✓"), len(changes))
+	fmt.Fprintf(stderr, "%s Fetched %d total changes\n", color.GreenString("✓"), len(changes))
 
 	analysisData := AnalysisData{
 		StartDate:    analyzeStartDate,
@@ -147,74 +153,27 @@ func runAnalyze(cmd *cobra.Command, args []string) error {
 	return nil
 }
 
-func fetchAllChangesWithPagination(client *gerrit.RESTClient) ([]gerrit.Change, error) {
-	var queryParts []string
-	queryParts = append(queryParts, "status:merged")
-	queryParts = append(queryParts, fmt.Sprintf("after:%s", analyzeStartDate))
-	queryParts = append(queryParts, fmt.Sprintf("before:%s", analyzeEndDate))
-
+func fetchAllChangesWithPagination(ctx context.Context, client *gerrit.Client) ([]gerrit.Change, error) {
+	queryParts := []string{"status:merged", "after:" + analyzeStartDate, "before:" + analyzeEndDate}
 	if analyzeRepo != "" {
-		queryParts = append(queryParts, fmt.Sprintf("project:%s", analyzeRepo))
+		queryParts = append(queryParts, "project:"+analyzeRepo)
 	}
-
 	query := strings.Join(queryParts, " ")
 	utils.Debugf("Query: %s", query)
 
-	var allChanges []gerrit.Change
-	start := 0
-
-	for start < analyzeMaxLimit {
-		encodedQuery := url.QueryEscape(query)
-		path := fmt.Sprintf("changes/?q=%s&n=%d&start=%d&o=DETAILED_ACCOUNTS&o=DETAILED_LABELS&o=MESSAGES",
-			encodedQuery, analyzePageSize, start)
-
-		utils.Debugf("Fetching page at offset %d (total so far: %d)", start, len(allChanges))
-
-		if start > 0 {
-			fmt.Printf("\rFetching changes... %d so far", len(allChanges))
-		} else {
-			fmt.Printf("Fetching changes...")
+	fmt.Fprint(stderr, "Fetching changes...")
+	changes, err := gerrit.Paginate(analyzePageSize, analyzeMaxLimit, func(start, n int) ([]gerrit.Change, bool, error) {
+		q := url.Values{"q": {query}, "n": {strconv.Itoa(n)}, "S": {strconv.Itoa(start)}, "o": {"DETAILED_ACCOUNTS", "DETAILED_LABELS", "MESSAGES"}}
+		var page []gerrit.Change
+		if err := client.Get(ctx, "changes/", q, &page); err != nil {
+			return nil, false, err
 		}
-
-		resp, err := client.Get(path)
-		if err != nil {
-			fmt.Println()
-			return nil, err
-		}
-
-		var pageChanges []gerrit.Change
-		if err := json.Unmarshal(resp, &pageChanges); err != nil {
-			fmt.Println()
-			return nil, fmt.Errorf("failed to parse changes: %w", err)
-		}
-
-		if len(pageChanges) == 0 {
-			utils.Debugf("No more results found")
-			break
-		}
-
-		utils.Debugf("Fetched %d changes in this page", len(pageChanges))
-		allChanges = append(allChanges, pageChanges...)
-
-		if len(pageChanges) < analyzePageSize {
-			utils.Debugf("Received partial page (%d < %d), no more results", len(pageChanges), analyzePageSize)
-			break
-		}
-
-		lastChange := pageChanges[len(pageChanges)-1]
-		if !lastChange.MoreChanges {
-			utils.Debugf("No _more_changes indicator, pagination complete")
-			break
-		}
-
-		start += len(pageChanges)
-	}
-
-	if len(allChanges) > 0 {
-		fmt.Printf("\rFetching changes... %d total\n", len(allChanges))
-	}
-
-	return allChanges, nil
+		fmt.Fprintf(stderr, "\rFetching changes... %d so far", start+len(page))
+		more := len(page) > 0 && page[len(page)-1].MoreChanges
+		return page, more, nil
+	})
+	fmt.Fprintln(stderr)
+	return changes, err
 }
 
 func generateMarkdownReport(data AnalysisData) string {

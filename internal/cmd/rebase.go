@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/drakeaharper/gerrit-cli/internal/config"
-	"github.com/drakeaharper/gerrit-cli/internal/gerrit"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
 	"github.com/fatih/color"
 	"github.com/spf13/cobra"
@@ -54,7 +53,7 @@ func runRebase(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("invalid configuration: %w", err)
 	}
 
-	client := gerrit.NewRESTClient(cfg)
+	client := restClient(cfg)
 
 	fmt.Printf("Rebasing change %s", utils.BoldCyan(changeID))
 	if rebaseBase != "" {

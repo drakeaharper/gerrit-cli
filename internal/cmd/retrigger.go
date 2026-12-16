@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/drakeaharper/gerrit-cli/internal/config"
-	"github.com/drakeaharper/gerrit-cli/internal/gerrit"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
 	"github.com/spf13/cobra"
 )
@@ -14,7 +13,7 @@ var retriggerCmd = &cobra.Command{
 	Short: "Retrigger Canvas LMS build for a change",
 	Long:  `Posts a comment with __TRIGGER_CANVAS_LMS__ to retrigger the build pipeline.`,
 	Args:  cobra.ExactArgs(1),
-	RunE: runRetrigger,
+	RunE:  runRetrigger,
 }
 
 func runRetrigger(cmd *cobra.Command, args []string) error {
@@ -36,7 +35,7 @@ func runRetrigger(cmd *cobra.Command, args []string) error {
 
 	utils.Debugf("Retriggering build for change %s", changeID)
 
-	client := gerrit.NewRESTClient(cfg)
+	client := restClient(cfg)
 
 	// Post the trigger comment
 	if err := client.PostReview(changeID, "current", "__TRIGGER_CANVAS_LMS__"); err != nil {

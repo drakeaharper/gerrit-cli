@@ -24,7 +24,7 @@ var fetchCmd = &cobra.Command{
 	Short: "Fetch a change",
 	Long:  `Fetch a change and checkout to FETCH_HEAD. If patchset is not specified, fetches the current patch set.`,
 	Args:  cobra.RangeArgs(1, 2),
-	RunE: runFetch,
+	RunE:  runFetch,
 }
 
 func init() {
@@ -128,18 +128,7 @@ func runFetch(cmd *cobra.Command, args []string) error {
 }
 
 func getChangeForFetch(cfg *config.Config, changeID string) (*gerrit.Change, error) {
-	client := gerrit.NewRESTClient(cfg)
-	change, err := client.GetChange(changeID)
-	if err != nil {
-		utils.Debugf("REST API failed: %v", err)
-		sshClient := gerrit.NewSSHClient(cfg)
-		output, err := sshClient.ExecuteCommandArgs("query", "--format=JSON", "--current-patch-set", changeID)
-		if err != nil {
-			return nil, err
-		}
-		return parseSSHChangeDetail(output)
-	}
-	return change, nil
+	return restClient(cfg).GetChange(changeID)
 }
 
 func getCurrentPatchsetNumber(change *gerrit.Change) string {

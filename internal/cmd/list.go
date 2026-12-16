@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"fmt"
-	"net/url"
 
 	"github.com/drakeaharper/gerrit-cli/internal/config"
 	"github.com/drakeaharper/gerrit-cli/internal/gerrit"
@@ -21,7 +20,7 @@ var listCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List changes",
 	Long:  `List your open changes or changes that need your review.`,
-	RunE: runList,
+	RunE:  runList,
 }
 
 func init() {
@@ -51,15 +50,9 @@ func runList(cmd *cobra.Command, args []string) error {
 
 	utils.Debugf("Query: %s", query)
 
-	// Try REST API first, fall back to SSH if needed
 	changes, err := listChangesREST(cfg, query, listLimit)
 	if err != nil {
-		utils.Warnf("REST API failed: %v", err)
-		utils.Info("Falling back to SSH...")
-		changes, err = listChangesSSH(cfg, query, listLimit)
-		if err != nil {
-			return fmt.Errorf("failed to list changes: %w", err)
-		}
+		return err
 	}
 
 	if len(changes) == 0 {
@@ -84,20 +77,7 @@ func runList(cmd *cobra.Command, args []string) error {
 }
 
 func listChangesREST(cfg *config.Config, query string, limit int) ([]gerrit.Change, error) {
-	client := gerrit.NewRESTClient(cfg)
-	encodedQuery := url.QueryEscape(query)
-	return client.ListChanges(encodedQuery, limit)
-}
-
-func listChangesSSH(cfg *config.Config, query string, limit int) ([]gerrit.Change, error) {
-	client := gerrit.NewSSHClient(cfg)
-
-	output, err := client.ExecuteCommandArgs("query", "--format=JSON", "--current-patch-set", fmt.Sprintf("limit:%d", limit), query)
-	if err != nil {
-		return nil, err
-	}
-
-	return parseSSHChanges(output), nil
+	return restClient(cfg).ListChanges(query, limit)
 }
 
 func displaySimpleChanges(changes []gerrit.Change) {

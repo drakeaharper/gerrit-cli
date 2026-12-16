@@ -188,17 +188,11 @@ func buildThreadReply(thread []Comment, message string, unresolved *bool) (file 
 }
 
 func loadConfigAndClient() (*config.Config, *gerrit.RESTClient, error) {
-	cfg, err := config.Load()
+	s, err := newSession(nil)
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to load configuration: %w", err)
+		return nil, nil, err
 	}
-	if err := cfg.Validate(); err != nil {
-		return nil, nil, fmt.Errorf("invalid configuration: %w", err)
-	}
-	if cfg.HTTPPassword == "" {
-		return nil, nil, fmt.Errorf("this command requires REST API access; run 'gerry init' to configure HTTP credentials")
-	}
-	return cfg, gerrit.NewRESTClient(cfg), nil
+	return s.cfg, s.rest, nil
 }
 
 func selectThread(threads [][]Comment, threadIdx int, label string) ([]Comment, error) {

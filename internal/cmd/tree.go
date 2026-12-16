@@ -48,7 +48,7 @@ var treesCmd = &cobra.Command{
 	Use:   "trees",
 	Short: "List all git worktrees",
 	Long:  `List all git worktrees in the current repository.`,
-	RunE: runTrees,
+	RunE:  runTrees,
 }
 
 var treeRebaseCmd = &cobra.Command{

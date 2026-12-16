@@ -36,7 +36,7 @@ func runFailures(cmd *cobra.Command, args []string) error {
 
 	utils.Debugf("Fetching failure links for change %s", changeID)
 
-	client := gerrit.NewRESTClient(cfg)
+	client := restClient(cfg)
 	messages, err := client.GetChangeMessages(changeID)
 	if err != nil {
 		return fmt.Errorf("failed to get change messages: %w", err)
