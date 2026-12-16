@@ -243,7 +243,7 @@ func (c *Client) send(ctx context.Context, req Request, fullURL string, body []b
 	if err != nil {
 		return nil, err
 	}
-	defer hresp.Body.Close()
+	defer func() { _ = hresp.Body.Close() }()
 	data, err := io.ReadAll(hresp.Body)
 	if err != nil {
 		return nil, err

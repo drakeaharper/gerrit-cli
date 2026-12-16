@@ -1,0 +1,25 @@
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - errorlint
+    - misspell
+    - unconvert
+  settings:
+    errcheck:
+      # Terminal and log writes: a failed write to stdout or stderr has
+      # nowhere better to be reported.
+      exclude-functions:
+        - fmt.Fprint
+        - fmt.Fprintf
+        - fmt.Fprintln
+        - (*log.Logger).Output
+    misspell:
+      locale: US
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

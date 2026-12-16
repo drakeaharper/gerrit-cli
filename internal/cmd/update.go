@@ -38,7 +38,7 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 
 	// Check if Makefile exists
 	if !fileExists("Makefile") {
-		return fmt.Errorf("Makefile not found. Please run this command from the gerry source directory")
+		return fmt.Errorf("makefile not found; run this command from the gerry source directory")
 	}
 
 	if !skipPull {
@@ -169,8 +169,8 @@ func isWritable(path string) bool {
 	if err != nil {
 		return false
 	}
-	file.Close()
-	os.Remove(testFile)
+	_ = file.Close()
+	_ = os.Remove(testFile)
 	return true
 }
 

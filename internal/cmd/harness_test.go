@@ -88,8 +88,8 @@ func run(t *testing.T, stdinText string, args ...string) result {
 
 	code := Execute("test", "now", args)
 
-	outW.Close()
-	errW.Close()
+	_ = outW.Close()
+	_ = errW.Close()
 	wg.Wait()
 	os.Stdout, os.Stderr = oldOut, oldErr
 	stdout, stderr, stdin = os.Stdout, os.Stderr, os.Stdin

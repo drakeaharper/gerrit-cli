@@ -229,9 +229,7 @@ func (c *Config) GetSSHCommand() string {
 // GetHTTPBaseURL returns the browser-facing base URL for the Gerrit server
 // (no /a/ API prefix, no auth), e.g. for linking to the settings page.
 func (c *Config) GetHTTPBaseURL() string {
-	protocol := "https"
 	port := c.HTTPPort
-
 	if port == 0 {
 		if c.Port == 29418 {
 			port = 443
@@ -240,13 +238,9 @@ func (c *Config) GetHTTPBaseURL() string {
 		}
 	}
 
-	switch port {
-	case 80, 8080:
+	protocol := "https"
+	if port == 80 || port == 8080 {
 		protocol = "http"
-	case 443, 8443:
-		protocol = "https"
-	default:
-		protocol = "https"
 	}
 
 	if (protocol == "https" && port == 443) || (protocol == "http" && port == 80) {
@@ -265,39 +259,5 @@ func (c *Config) BaseURL() string {
 }
 
 func (c *Config) GetRESTURL(path string) string {
-	if c.URL != "" {
-		return c.BaseURL() + "/a/" + path
-	}
-	protocol := "https"
-	port := c.HTTPPort
-
-	// If no HTTP port specified, try to determine it
-	if port == 0 {
-		if c.Port == 29418 {
-			// Common Gerrit setup: SSH on 29418, HTTPS on 443 or HTTP on 8080
-			port = 443
-			protocol = "https"
-		} else {
-			// Use the same port for HTTP
-			port = c.Port
-		}
-	}
-
-	// Determine protocol based on port
-	switch port {
-	case 80, 8080:
-		protocol = "http"
-	case 443, 8443:
-		protocol = "https"
-	default:
-		// Default to HTTPS for other ports
-		protocol = "https"
-	}
-
-	// Don't include port in URL for standard ports
-	if (protocol == "https" && port == 443) || (protocol == "http" && port == 80) {
-		return fmt.Sprintf("%s://%s/a/%s", protocol, c.Server, path)
-	}
-
-	return fmt.Sprintf("%s://%s:%d/a/%s", protocol, c.Server, port, path)
+	return c.BaseURL() + "/a/" + path
 }

@@ -184,14 +184,14 @@ func generateMarkdownReport(data AnalysisData) string {
 	var sb strings.Builder
 
 	sb.WriteString("# Gerrit Change Analysis\n\n")
-	sb.WriteString(fmt.Sprintf("**Analysis Period:** %s to %s\n", data.StartDate, data.EndDate))
+	fmt.Fprintf(&sb, "**Analysis Period:** %s to %s\n", data.StartDate, data.EndDate)
 	if data.Repository != "" {
-		sb.WriteString(fmt.Sprintf("**Repository:** %s\n", data.Repository))
+		fmt.Fprintf(&sb, "**Repository:** %s\n", data.Repository)
 	} else {
 		sb.WriteString("**Repository:** All repositories\n")
 	}
-	sb.WriteString(fmt.Sprintf("**Generated:** %s\n", time.Now().Format("2006-01-02 15:04:05")))
-	sb.WriteString(fmt.Sprintf("**Total Changes:** %d\n\n", data.TotalChanges))
+	fmt.Fprintf(&sb, "**Generated:** %s\n", time.Now().Format("2006-01-02 15:04:05"))
+	fmt.Fprintf(&sb, "**Total Changes:** %d\n\n", data.TotalChanges)
 
 	if data.Repository == "" {
 		sb.WriteString("## Changes by Repository\n\n")
@@ -199,7 +199,7 @@ func generateMarkdownReport(data AnalysisData) string {
 		sb.WriteString("| Repository | Change Count |\n")
 		sb.WriteString("|------------|-------------|\n")
 		for _, stat := range repoStats {
-			sb.WriteString(fmt.Sprintf("| %s | %d |\n", stat.Name, stat.Count))
+			fmt.Fprintf(&sb, "| %s | %d |\n", stat.Name, stat.Count)
 		}
 		sb.WriteString("\n")
 	}
@@ -209,7 +209,7 @@ func generateMarkdownReport(data AnalysisData) string {
 	sb.WriteString("| Author | Change Count | Repositories |\n")
 	sb.WriteString("|--------|--------------|-------------|\n")
 	for _, stat := range authorStats {
-		sb.WriteString(fmt.Sprintf("| %s | %d | %d |\n", stat.Name, stat.Count, stat.RepoCount))
+		fmt.Fprintf(&sb, "| %s | %d | %d |\n", stat.Name, stat.Count, stat.RepoCount)
 	}
 	sb.WriteString("\n")
 
@@ -219,7 +219,7 @@ func generateMarkdownReport(data AnalysisData) string {
 	sb.WriteString("| Month | Change Count |\n")
 	sb.WriteString("|-------|-------------|\n")
 	for _, stat := range timelineStats {
-		sb.WriteString(fmt.Sprintf("| %s | %d |\n", stat.Name, stat.Count))
+		fmt.Fprintf(&sb, "| %s | %d |\n", stat.Name, stat.Count)
 	}
 	sb.WriteString("\n")
 
@@ -230,7 +230,7 @@ func generateMarkdownReport(data AnalysisData) string {
 		if i >= 20 {
 			break
 		}
-		sb.WriteString(fmt.Sprintf("| %d | %s | %d | %d |\n", i+1, stat.Name, stat.Count, stat.RepoCount))
+		fmt.Fprintf(&sb, "| %d | %s | %d | %d |\n", i+1, stat.Name, stat.Count, stat.RepoCount)
 	}
 	sb.WriteString("\n")
 
@@ -269,10 +269,10 @@ func generateCSVReport(data AnalysisData) string {
 	var sb strings.Builder
 	w := csv.NewWriter(&sb)
 
-	w.Write([]string{"change_number", "project", "subject", "owner_name", "owner_email", "status", "created", "updated", "submitted"})
+	_ = w.Write([]string{"change_number", "project", "subject", "owner_name", "owner_email", "status", "created", "updated", "submitted"})
 
 	for _, change := range data.Changes {
-		w.Write([]string{
+		_ = w.Write([]string{
 			change.ChangeNumberStr(),
 			change.Project,
 			change.Subject,

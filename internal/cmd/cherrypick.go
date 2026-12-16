@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -185,7 +186,8 @@ func gitCherryPick(ref string, noCommit, noVerify bool) error {
 
 func isCherryPickConflict(err error) bool {
 	// Check if the error is due to conflicts
-	if exitError, ok := err.(*exec.ExitError); ok {
+	var exitError *exec.ExitError
+	if errors.As(err, &exitError) {
 		// Git cherry-pick returns exit code 1 for conflicts
 		return exitError.ExitCode() == 1
 	}

@@ -44,8 +44,7 @@ func init() {
 
 func runComments(cmd *cobra.Command, args []string) error {
 	if len(args) != 1 {
-		cmd.Help()
-		return nil
+		return cmd.Help()
 	}
 	changeID := args[0]
 	if err := utils.ValidateChangeID(changeID); err != nil {

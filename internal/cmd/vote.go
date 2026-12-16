@@ -17,11 +17,6 @@ var (
 	voteLint     int
 	votePR       int
 	voteVerified int
-	voteCRSet    bool
-	voteQASet    bool
-	voteLintSet  bool
-	votePRSet    bool
-	voteVerSet   bool
 	voteLabels   []string
 	voteMessage  string
 )

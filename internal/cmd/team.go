@@ -49,12 +49,13 @@ func runTeam(cmd *cobra.Command, args []string) error {
 	}
 
 	var query string
-	if teamStatus == "open" {
+	switch teamStatus {
+	case "open":
 		query = fmt.Sprintf("(is:open -is:ignored -is:wip -status:merged%s cc:%s OR is:open -owner:%s -is:wip -is:ignored -status:merged%s reviewer:%s)",
 			verifiedFilter, cfg.User, cfg.User, verifiedFilter, cfg.User)
-	} else if teamStatus == "merged" {
+	case "merged":
 		query = fmt.Sprintf("(status:merged%s cc:%s OR status:merged%s reviewer:%s)", verifiedFilter, cfg.User, verifiedFilter, cfg.User)
-	} else {
+	default:
 		query = fmt.Sprintf("(status:%s -status:merged%s cc:%s OR status:%s -status:merged%s reviewer:%s)", teamStatus, verifiedFilter, cfg.User, teamStatus, verifiedFilter, cfg.User)
 	}
 

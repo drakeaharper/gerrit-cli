@@ -550,7 +550,7 @@ func (s *mcpServer) invoke(args []string, input string) (string, string, int) {
 
 	start := time.Now()
 	code := Execute(version, buildTime, args)
-	outW.Close()
+	_ = outW.Close()
 	<-copied
 	os.Stdout, stdout, stderr, stdin, interactive = oldOut, oldStdout, oldStderr, oldStdin, oldInteractive
 	if s.verbose {
