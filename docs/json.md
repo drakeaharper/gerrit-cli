@@ -161,6 +161,8 @@ are the field reference.
 | `change commit` | CommitInfo |
 | `change pure-revert` | PureRevertInfo |
 | `blame` | array of BlameInfo |
+| `project`, `branch`, `tag`, `account`, `group`, `server`, `plugin`, `docs` reads | the matching Gerrit object or list (for example ProjectInfo map, BranchInfo array, AccountDetailInfo) |
+| `branch create`, `tag create` | BranchInfo / TagInfo |
 
 ## Small gerry objects
 
@@ -180,6 +182,7 @@ are the field reference.
 | `change private` | `change`, `private` |
 | `change description` | `description` |
 | `star` | `change`, `starred` |
+| `branch delete`, `tag delete` | `project`, `branch` or `tag`, `deleted` |
 
 ## `api` and `call`
 

@@ -337,5 +337,5 @@ var Endpoints = []Endpoint{
 	{ID: "plugin.disable", Title: "Disable Plugin", Method: "POST", Path: "/plugins/{plugin-id}/gerrit~disable", Requires: "admin", Doc: "rest-api-plugins.html#disable-plugin"},
 	{ID: "plugin.disable-delete", Title: "Disable Plugin", Method: "DELETE", Path: "/plugins/{plugin-id}", Requires: "admin", Doc: "rest-api-plugins.html#disable-plugin"},
 	{ID: "plugin.reload", Title: "Reload Plugin", Method: "POST", Path: "/plugins/{plugin-id}/gerrit~reload", Requires: "admin", Doc: "rest-api-plugins.html#reload-plugin"},
-	{ID: "docs.search", Title: "Search Documentation", Method: "GET", Path: "/Documentation/", Query: []string{"q"}, Doc: "rest-api-documentation.html#search-documentation"},
+	{ID: "docs.search", Title: "Search Documentation", Method: "GET", Path: "/Documentation/", Query: []string{"q"}, Anonymous: true, Doc: "rest-api-documentation.html#search-documentation"},
 }

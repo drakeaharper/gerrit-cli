@@ -235,11 +235,24 @@ func runCall(cmd *cobra.Command, args []string) error {
 	for _, p := range e.Params() {
 		allowed[p] = true
 	}
+	inQuery := map[string]bool{}
+	for _, q := range e.Query {
+		inQuery[q] = true
+	}
+	query, err := parseKeyValues(apiQuery, "query")
+	if err != nil {
+		return err
+	}
 	for k, v := range kv {
-		if !allowed[k] {
-			return apperr.Usage("%s has no parameter %q; it takes: %s", e.ID, k, strings.Join(e.Params(), ", "))
+		switch {
+		case allowed[k]:
+			params[k] = v[len(v)-1]
+		case inQuery[k]:
+			query[k] = append(query[k], v...)
+		default:
+			return apperr.Usage("%s has no parameter %q; path parameters: %s; query parameters: %s",
+				e.ID, k, orNone(e.Params()), orNone(e.Query))
 		}
-		params[k] = v[len(v)-1]
 	}
 	if allowed["revision-id"] && params["revision-id"] == "" {
 		params["revision-id"] = "current"
@@ -251,11 +264,7 @@ func runCall(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	query, err := parseKeyValues(apiQuery, "query")
-	if err != nil {
-		return err
-	}
-	req := gerrit.Request{Method: e.Method, Path: path, Query: url.Values(query)}
+	req := gerrit.Request{Method: e.Method, Path: path, Query: url.Values(query), Anonymous: e.Anonymous}
 	if err := buildBody(&req); err != nil {
 		return err
 	}
@@ -410,4 +419,11 @@ func endpointFlags(e gerrit.Endpoint) string {
 	}
 	sort.Strings(f)
 	return strings.Join(f, ",")
+}
+
+func orNone(list []string) string {
+	if len(list) == 0 {
+		return "none"
+	}
+	return strings.Join(list, ", ")
 }

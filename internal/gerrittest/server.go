@@ -27,6 +27,8 @@ type Recorded struct {
 	Body   []byte
 	User   string
 	Accept string
+	// Anonymous is true when the request skipped the /a/ prefix.
+	Anonymous bool
 }
 
 func (r Recorded) JSON(t testing.TB, out any) {
@@ -132,8 +134,10 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	body, _ := io.ReadAll(r.Body)
 	r.Body = io.NopCloser(bytes.NewReader(body))
 	user, _, _ := r.BasicAuth()
-	path := strings.TrimPrefix(r.URL.EscapedPath(), "/a/")
-	rec := Recorded{Method: r.Method, Path: path, Query: r.URL.Query(), Body: body, User: user, Accept: r.Header.Get("Accept")}
+	escaped := r.URL.EscapedPath()
+	path := strings.TrimPrefix(strings.TrimPrefix(escaped, "/a/"), "/")
+	rec := Recorded{Method: r.Method, Path: path, Query: r.URL.Query(), Body: body, User: user,
+		Accept: r.Header.Get("Accept"), Anonymous: !strings.HasPrefix(escaped, "/a/")}
 	s.mu.Lock()
 	s.requests = append(s.requests, rec)
 	routes := s.routes

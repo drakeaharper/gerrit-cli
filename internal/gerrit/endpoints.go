@@ -24,7 +24,9 @@ type Endpoint struct {
 	Since      string   `json:"since,omitempty"`
 	Deprecated string   `json:"deprecated,omitempty"`
 	Sensitive  bool     `json:"sensitive,omitempty"`
-	Doc        string   `json:"doc"`
+	// Anonymous endpoints are served outside /a/; Gerrit 404s them there.
+	Anonymous bool   `json:"anonymous,omitempty"`
+	Doc       string `json:"doc"`
 }
 
 var paramPattern = regexp.MustCompile(`\{([^}]+)\}`)

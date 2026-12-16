@@ -151,7 +151,7 @@ func TestCallUsageErrors(t *testing.T) {
 		{[]string{"call", "nope.nope"}, "unknown endpoint"},
 		{[]string{"call", "branch"}, "did you mean"},
 		{[]string{"call", "change.get"}, "needs change-id"},
-		{[]string{"call", "change.get", "change=1"}, "it takes: change-id"},
+		{[]string{"call", "change.get", "change=1"}, "path parameters: change-id; query parameters: o, meta"},
 		{[]string{"call", "change.get", "1001"}, "key=value"},
 		{[]string{"call", "reviewer.delete", "change-id=1"}, "needs account-id"},
 	}

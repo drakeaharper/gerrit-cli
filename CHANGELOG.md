@@ -36,6 +36,12 @@ Work in progress on the `gerry-overhaul` branch. See
   `description`, `included-in`, `submitted-together`,
   `mergeable`, `actions`, `check`, `commit`, `pure-revert`,
   `cherry-pick`), plus `blame` and `star`.
+- `project`, `branch`, `tag`, `account`, `group`, `server`,
+  `plugin` and `docs` read commands; `branch`/`tag` `create` and
+  `delete`. `project commit` and `project cat` take a branch name
+  as well as a SHA.
+- `call` accepts an endpoint's query parameters as `key=value`
+  arguments, not only with `-q`.
 - Config from env alone: `GERRIT_URL` (or `GERRIT_SERVER`) plus
   `GERRIT_USER`. `GERRY_CONFIG` picks another config file.
 
