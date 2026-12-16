@@ -1,0 +1,39 @@
+[
+  {
+    "number": 1001,
+    "id": "demo%2Fapp~main~I1111111111111111111111111111111111111111",
+    "change_id": "I1111111111111111111111111111111111111111",
+    "project": "demo/app",
+    "branch": "main",
+    "topic": "widgets",
+    "subject": "Add widget dashboard",
+    "status": "NEW",
+    "owner": {
+      "account_id": 1000001,
+      "name": "Pat Example",
+      "username": "pat",
+      "email": "pat@example.com"
+    },
+    "created": "2026-01-05 10:00:00.000000000",
+    "updated": "2026-01-06 12:30:00.000000000",
+    "url": "http://gerrit.test/c/demo%2Fapp/+/1001",
+    "patch_set": 3,
+    "current_revision": "aaaa000000000000000000000000000000000003",
+    "mergeable": true,
+    "labels": {
+      "Code-Review": {
+        "value": 1,
+        "min": 0,
+        "max": 1,
+        "voted": true
+      },
+      "Verified": {
+        "value": -1,
+        "min": -1,
+        "max": 0,
+        "voted": true
+      }
+    },
+    "reviewable": true
+  }
+]

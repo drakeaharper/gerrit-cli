@@ -164,17 +164,7 @@ func reviewRulesFromConfig(cfg *config.Config) reviewRules {
 // or carries a blocking negative vote, per rules. Mergeability is only
 // considered when Gerrit reported it; an unknown state does not disqualify.
 func isReviewable(change gerrit.Change, rules reviewRules) bool {
-	if rules.blockMergeConflict {
-		if known, mergeable := change.MergeableState(); known && !mergeable {
-			return false
-		}
-	}
-	for label, threshold := range rules.blockingLabels {
-		if hasVote, min := getLabelMinScore(change, label); hasVote && min <= threshold {
-			return false
-		}
-	}
-	return true
+	return len(blockReasons(change, rules)) == 0
 }
 
 // partitionReviewable splits changes into reviewable and not-reviewable buckets,

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/drakeaharper/gerrit-cli/internal/apperr"
 	"github.com/drakeaharper/gerrit-cli/internal/config"
 	"github.com/drakeaharper/gerrit-cli/internal/gerrit"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
@@ -85,14 +86,14 @@ func runAnalyze(cmd *cobra.Command, args []string) error {
 	}
 
 	if err := cfg.Validate(); err != nil {
-		return fmt.Errorf("invalid configuration: %w", err)
+		return apperr.Config("invalid configuration: %v", err)
 	}
 
 	if _, err := time.Parse("2006-01-02", analyzeStartDate); err != nil {
-		return fmt.Errorf("invalid start date format (use YYYY-MM-DD): %w", err)
+		return apperr.Usage("invalid start date format (use YYYY-MM-DD): %v", err)
 	}
 	if _, err := time.Parse("2006-01-02", analyzeEndDate); err != nil {
-		return fmt.Errorf("invalid end date format (use YYYY-MM-DD): %w", err)
+		return apperr.Usage("invalid end date format (use YYYY-MM-DD): %v", err)
 	}
 
 	utils.Infof("Analyzing changes from %s to %s", analyzeStartDate, analyzeEndDate)
@@ -130,6 +131,9 @@ func runAnalyze(cmd *cobra.Command, args []string) error {
 		Changes:      changes,
 	}
 
+	if jsonOutput {
+		analyzeFormat = "json"
+	}
 	var output string
 	switch strings.ToLower(analyzeFormat) {
 	case "markdown", "md":

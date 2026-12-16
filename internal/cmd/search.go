@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/drakeaharper/gerrit-cli/internal/apperr"
 	"github.com/drakeaharper/gerrit-cli/internal/config"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
 	"github.com/spf13/cobra"
@@ -42,7 +43,7 @@ func runSearch(cmd *cobra.Command, args []string) error {
 	}
 
 	if err := cfg.Validate(); err != nil {
-		return fmt.Errorf("invalid configuration: %w", err)
+		return apperr.Config("invalid configuration: %v", err)
 	}
 
 	query := strings.Join(args, " ")
@@ -53,6 +54,9 @@ func runSearch(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
+	if jsonOutput {
+		return printChanges(cfg, changes, nil)
+	}
 	if len(changes) == 0 {
 		fmt.Println("No changes found.")
 		return nil

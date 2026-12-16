@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/drakeaharper/gerrit-cli/internal/apperr"
 	"github.com/drakeaharper/gerrit-cli/internal/config"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
 	"github.com/fatih/color"
@@ -36,7 +37,7 @@ func runCherryPick(cmd *cobra.Command, args []string) error {
 	changeID := args[0]
 	// Validate change ID
 	if err := utils.ValidateChangeID(changeID); err != nil {
-		return fmt.Errorf("invalid change ID: %w", err)
+		return apperr.Usage("invalid change ID: %v", err)
 	}
 
 	patchset := ""
@@ -44,7 +45,7 @@ func runCherryPick(cmd *cobra.Command, args []string) error {
 		patchset = args[1]
 		// Basic validation for patchset number
 		if patchset != "" && !regexp.MustCompile(`^\d+$`).MatchString(patchset) {
-			return fmt.Errorf("invalid patchset number: %s", patchset)
+			return apperr.Usage("invalid patchset number: %s", patchset)
 		}
 	}
 
@@ -54,7 +55,7 @@ func runCherryPick(cmd *cobra.Command, args []string) error {
 	}
 
 	if err := cfg.Validate(); err != nil {
-		return fmt.Errorf("invalid configuration: %w", err)
+		return apperr.Config("invalid configuration: %v", err)
 	}
 
 	// Check if we're in a git repository

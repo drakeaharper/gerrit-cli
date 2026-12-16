@@ -58,12 +58,21 @@ For scripts and agents:
 	},
 }
 
-func Execute(ver, build string) int {
+func Execute(ver, build string, args []string) int {
 	version = ver
 	buildTime = build
+	rootCmd.SetArgs(args)
 	err := rootCmd.Execute()
 	if err == nil {
 		return 0
+	}
+	// cobra skips flag parsing when the command name is unknown.
+	if !jsonOutput {
+		for _, a := range args {
+			if a == "--json" || a == "--json=true" {
+				jsonOutput = true
+			}
+		}
 	}
 	reportError(err)
 	return exitCode(err)

@@ -1,0 +1,15 @@
+{
+  "found": true,
+  "summary_link": "https://jenkins.inst-ci.net/job/Canvas/job/demo/12/build-summary-report/",
+  "sections": [
+    {
+      "title": "Test failures",
+      "failures": [
+        {
+          "name": "Widget spec",
+          "link": "https://jenkins.inst-ci.net/job/Canvas/job/demo/12/test?L=1"
+        }
+      ]
+    }
+  ]
+}

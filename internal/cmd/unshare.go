@@ -3,6 +3,7 @@ package cmd
 import (
 	"fmt"
 
+	"github.com/drakeaharper/gerrit-cli/internal/apperr"
 	"github.com/drakeaharper/gerrit-cli/internal/config"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
 	"github.com/spf13/cobra"
@@ -33,7 +34,7 @@ func init() {
 func runUnshare(cmd *cobra.Command, args []string) error {
 	for _, changeID := range args {
 		if err := utils.ValidateChangeID(changeID); err != nil {
-			return fmt.Errorf("invalid change ID %s: %w", changeID, err)
+			return apperr.Usage("invalid change ID %s: %v", changeID, err)
 		}
 	}
 
@@ -43,7 +44,7 @@ func runUnshare(cmd *cobra.Command, args []string) error {
 	}
 
 	if err := cfg.Validate(); err != nil {
-		return fmt.Errorf("invalid configuration: %w", err)
+		return apperr.Config("invalid configuration: %v", err)
 	}
 
 	client := restClient(cfg)
@@ -53,21 +54,43 @@ func runUnshare(cmd *cobra.Command, args []string) error {
 		accounts = []string{"self"}
 	}
 
-	failed := 0
+	type removal struct {
+		Change  string `json:"change"`
+		Account string `json:"account"`
+		Error   string `json:"error,omitempty"`
+	}
+	var results []removal
+	var firstErr error
 	for _, changeID := range args {
 		for _, account := range accounts {
-			utils.Debugf("Removing %s from change %s", account, changeID)
+			r := removal{Change: changeID, Account: account}
 			if err := client.RemoveReviewer(changeID, account); err != nil {
-				utils.Errorf("Failed to remove %s from %s: %v", account, changeID, err)
-				failed++
-				continue
+				r.Error = err.Error()
+				if firstErr == nil {
+					firstErr = err
+				}
+				if !jsonOutput {
+					fmt.Fprintf(stderr, "failed to remove %s from %s: %v\n", account, changeID, err)
+				}
+			} else if !jsonOutput {
+				_ = done(nil, "Removed %s from %s", account, changeID)
 			}
-			utils.Infof("Removed %s from %s", account, changeID)
+			results = append(results, r)
 		}
 	}
-
-	if failed > 0 {
-		return fmt.Errorf("%d removal(s) failed", failed)
+	if jsonOutput {
+		if err := printJSON(results); err != nil {
+			return err
+		}
+	}
+	if firstErr != nil {
+		failed := 0
+		for _, r := range results {
+			if r.Error != "" {
+				failed++
+			}
+		}
+		return apperr.Wrap(apperr.KindOf(firstErr), firstErr, "%d removal(s) failed", failed)
 	}
 	return nil
 }

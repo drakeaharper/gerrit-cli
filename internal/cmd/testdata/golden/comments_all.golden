@@ -1,0 +1,17 @@
+File: src/util.ts
+=================
+[1] Line: 7 [RESOLVED]
+  Author: Sam Reviewer Updated: 1 day ago
+    nit: rename
+
+
+File: src/widget.ts
+===================
+[2] Line: 40 [UNRESOLVED]
+  Author: Sam Reviewer Updated: 2 days ago
+    Why is this here?
+
+  Author: Pat Example Updated: 2 days ago
+    Leftover, will remove
+
+Threads: 2 (1 unresolved, 1 resolved)

@@ -3,9 +3,9 @@ package cmd
 import (
 	"fmt"
 
+	"github.com/drakeaharper/gerrit-cli/internal/apperr"
 	"github.com/drakeaharper/gerrit-cli/internal/config"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
-	"github.com/fatih/color"
 	"github.com/spf13/cobra"
 )
 
@@ -41,7 +41,7 @@ func runRebase(cmd *cobra.Command, args []string) error {
 	changeID := args[0]
 
 	if err := utils.ValidateChangeID(changeID); err != nil {
-		return fmt.Errorf("invalid change ID: %w", err)
+		return apperr.Usage("invalid change ID: %v", err)
 	}
 
 	cfg, err := config.Load()
@@ -50,27 +50,18 @@ func runRebase(cmd *cobra.Command, args []string) error {
 	}
 
 	if err := cfg.Validate(); err != nil {
-		return fmt.Errorf("invalid configuration: %w", err)
+		return apperr.Config("invalid configuration: %v", err)
 	}
 
 	client := restClient(cfg)
 
-	fmt.Printf("Rebasing change %s", utils.BoldCyan(changeID))
-	if rebaseBase != "" {
-		fmt.Printf(" onto %s", utils.BoldYellow(rebaseBase))
-	}
-	fmt.Println("...")
-
 	change, err := client.RebaseChange(changeID, rebaseBase, rebaseAllowConflicts)
 	if err != nil {
-		return fmt.Errorf("failed to rebase change: %w", err)
+		return err
 	}
-
-	fmt.Printf("%s Change rebased successfully!\n", color.GreenString("✓"))
-
-	fmt.Printf("Subject: %s\n", change.Subject)
-	if len(change.Revisions) > 0 {
-		fmt.Printf("New patchset count: %d\n", len(change.Revisions))
+	onto := "the target branch"
+	if rebaseBase != "" {
+		onto = rebaseBase
 	}
-	return nil
+	return done(change, "Rebased %s onto %s", changeID, onto)
 }

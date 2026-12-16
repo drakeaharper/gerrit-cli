@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/drakeaharper/gerrit-cli/internal/apperr"
 	"github.com/drakeaharper/gerrit-cli/internal/config"
 	"github.com/drakeaharper/gerrit-cli/internal/gerrit"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
@@ -22,7 +23,7 @@ var failuresCmd = &cobra.Command{
 func runFailures(cmd *cobra.Command, args []string) error {
 	changeID := args[0]
 	if err := utils.ValidateChangeID(changeID); err != nil {
-		return fmt.Errorf("invalid change ID: %w", err)
+		return apperr.Usage("invalid change ID: %v", err)
 	}
 
 	cfg, err := config.Load()
@@ -31,7 +32,7 @@ func runFailures(cmd *cobra.Command, args []string) error {
 	}
 
 	if err := cfg.Validate(); err != nil {
-		return fmt.Errorf("invalid configuration: %w", err)
+		return apperr.Config("invalid configuration: %v", err)
 	}
 
 	utils.Debugf("Fetching failure links for change %s", changeID)
@@ -43,6 +44,9 @@ func runFailures(cmd *cobra.Command, args []string) error {
 	}
 
 	result := findMostRecentFailure(messages)
+	if jsonOutput {
+		return printJSON(result)
+	}
 	if result.SummaryLink == "" {
 		utils.Info("No build failure links found from Service Cloud Jenkins")
 		return nil
@@ -71,20 +75,21 @@ func printFailures(result failureResult) {
 
 // buildFailure is a single failed job/test linked in a failure section.
 type buildFailure struct {
-	Name string
-	Link string
+	Name string `json:"name"`
+	Link string `json:"link"`
 }
 
 // failureSection is a named group of failures, e.g. "Test failures" or "Build failures".
 type failureSection struct {
-	Title    string
-	Failures []buildFailure
+	Title    string         `json:"title"`
+	Failures []buildFailure `json:"failures"`
 }
 
 // failureResult holds the build summary link and all failure sections.
 type failureResult struct {
-	SummaryLink string
-	Sections    []failureSection
+	Found       bool             `json:"found"`
+	SummaryLink string           `json:"summary_link,omitempty"`
+	Sections    []failureSection `json:"sections,omitempty"`
 }
 
 var (
@@ -114,6 +119,7 @@ func findMostRecentFailure(messages []gerrit.ChangeMessageInfo) failureResult {
 		}
 
 		return failureResult{
+			Found:       true,
 			SummaryLink: summary,
 			Sections:    parseFailureSections(msg.Message),
 		}

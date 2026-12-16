@@ -7,12 +7,15 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/drakeaharper/gerrit-cli/internal/apperr"
 	"github.com/drakeaharper/gerrit-cli/internal/gerrittest"
+	"github.com/drakeaharper/gerrit-cli/internal/utils"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 )
@@ -39,6 +42,8 @@ func setupEnv(t *testing.T, srv *gerrittest.Server, extra map[string]any) string
 	t.Helper()
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	utils.Now = func() time.Time { return time.Date(2026, 1, 7, 12, 0, 0, 0, time.UTC) }
+	t.Cleanup(func() { utils.Now = time.Now })
 	for _, v := range []string{"GERRIT_SERVER", "GERRIT_URL", "GERRIT_PORT", "GERRIT_USER", "GERRIT_HTTP_PASSWORD", "GERRIT_TOKEN", "GERRIT_PROJECT", "NETRC", "NO_COLOR"} {
 		t.Setenv(v, "")
 	}
@@ -99,8 +104,7 @@ func run(t *testing.T, stdinText string, args ...string) result {
 	go func() { defer wg.Done(); _, _ = io.Copy(&outBuf, outR) }()
 	go func() { defer wg.Done(); _, _ = io.Copy(&errBuf, errR) }()
 
-	rootCmd.SetArgs(args)
-	code := Execute("test", "now")
+	code := Execute("test", "now", args)
 
 	outW.Close()
 	errW.Close()
@@ -111,8 +115,11 @@ func run(t *testing.T, stdinText string, args ...string) result {
 	return result{stdout: outBuf.String(), stderr: errBuf.String(), code: code}
 }
 
+var serverURL = regexp.MustCompile(`http://127\.0\.0\.1:\d+`)
+
 func golden(t *testing.T, name, got string) {
 	t.Helper()
+	got = serverURL.ReplaceAllString(got, "http://gerrit.test")
 	path := filepath.Join("testdata", "golden", name+".golden")
 	if *update {
 		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {

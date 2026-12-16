@@ -3,6 +3,7 @@ package cmd
 import (
 	"fmt"
 
+	"github.com/drakeaharper/gerrit-cli/internal/apperr"
 	"github.com/drakeaharper/gerrit-cli/internal/config"
 	"github.com/drakeaharper/gerrit-cli/internal/gerrit"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
@@ -39,7 +40,7 @@ func runTeam(cmd *cobra.Command, args []string) error {
 	}
 
 	if err := cfg.Validate(); err != nil {
-		return fmt.Errorf("invalid configuration: %w", err)
+		return apperr.Config("invalid configuration: %v", err)
 	}
 
 	verifiedFilter := ""
@@ -68,6 +69,10 @@ func runTeam(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
+	if jsonOutput {
+		rules := reviewRulesFromConfig(cfg)
+		return printChanges(cfg, changes, &rules)
+	}
 	if len(changes) == 0 {
 		fmt.Println("No changes found where you are a reviewer or CC'd.")
 		return nil

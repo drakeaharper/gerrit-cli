@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/drakeaharper/gerrit-cli/internal/apperr"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
 	"github.com/spf13/cobra"
 )
@@ -56,7 +57,7 @@ func init() {
 func runVote(cmd *cobra.Command, args []string) error {
 	changeID := args[0]
 	if err := utils.ValidateChangeID(changeID); err != nil {
-		return fmt.Errorf("invalid change ID: %w", err)
+		return apperr.Usage("invalid change ID: %v", err)
 	}
 
 	labels := map[string]int{}
@@ -110,14 +111,13 @@ func runVote(cmd *cobra.Command, args []string) error {
 	// label, so it doesn't read as (or clobber) a vote.
 	if len(labels) == 0 {
 		if err := client.PostReview(changeID, revision, voteMessage); err != nil {
-			return fmt.Errorf("failed to post comment: %w", err)
+			return err
 		}
-		fmt.Printf("%s Comment posted on %s\n", utils.Green("✓"), changeID)
-		return nil
+		return done(map[string]any{"change": changeID, "revision": revision, "message": voteMessage}, "Comment posted on %s", changeID)
 	}
 
 	if err := client.PostVote(changeID, revision, voteMessage, labels); err != nil {
-		return fmt.Errorf("failed to post vote: %w", err)
+		return err
 	}
 
 	names := make([]string, 0, len(labels))
@@ -129,8 +129,7 @@ func runVote(cmd *cobra.Command, args []string) error {
 	for _, name := range names {
 		parts = append(parts, fmt.Sprintf("%s%s", name, formatVote(labels[name])))
 	}
-	fmt.Printf("%s Voted on %s: %s\n", utils.Green("✓"), changeID, strings.Join(parts, ", "))
-	return nil
+	return done(map[string]any{"change": changeID, "revision": revision, "labels": labels, "message": voteMessage}, "Voted on %s: %s", changeID, strings.Join(parts, ", "))
 }
 
 func formatVote(v int) string {

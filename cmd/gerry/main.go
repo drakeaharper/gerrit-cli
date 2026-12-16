@@ -12,5 +12,5 @@ var (
 )
 
 func main() {
-	os.Exit(cmd.Execute(Version, BuildTime))
+	os.Exit(cmd.Execute(Version, BuildTime, os.Args[1:]))
 }

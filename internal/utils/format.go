@@ -139,8 +139,11 @@ func FormatTimeAgoShort(timestamp interface{}) string {
 	return Dim(timeAgoShort(t))
 }
 
+// Now is swapped in tests so relative times stay stable.
+var Now = time.Now
+
 func timeAgoShort(t time.Time) string {
-	diff := time.Now().UTC().Sub(t)
+	diff := Now().UTC().Sub(t)
 
 	switch {
 	case diff < time.Minute:
@@ -161,7 +164,7 @@ func timeAgoShort(t time.Time) string {
 }
 
 func timeAgo(t time.Time) string {
-	now := time.Now().UTC()
+	now := Now().UTC()
 	diff := now.Sub(t)
 
 	switch {

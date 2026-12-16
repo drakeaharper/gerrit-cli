@@ -2,9 +2,11 @@ package cmd
 
 import (
 	"fmt"
+	"net/url"
 	"sort"
 	"strings"
 
+	"github.com/drakeaharper/gerrit-cli/internal/apperr"
 	"github.com/drakeaharper/gerrit-cli/internal/config"
 	"github.com/drakeaharper/gerrit-cli/internal/gerrit"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
@@ -16,11 +18,21 @@ var (
 )
 
 var detailsCmd = &cobra.Command{
-	Use:   "details <change-id>",
-	Short: "Show change details",
-	Long:  `Show comprehensive information about a change including files, reviewers, and scores.`,
-	Args:  cobra.ExactArgs(1),
-	RunE:  runDetails,
+	Use:     "details <change-id>",
+	Aliases: []string{"show"},
+	Short:   "Show change details",
+	Long: `Show a change: status, labels and votes, reviewers, and the commit message.
+
+With --json, prints Gerrit's ChangeInfo with detailed labels and accounts, the
+current revision and commit, submit requirements, and (with --files) the file
+list of the current revision.
+
+Examples:
+  gerry show 12345
+  gerry details 12345 --files
+  gerry show 12345 --json | jq '.labels["Code-Review"].all'`,
+	Args: cobra.ExactArgs(1),
+	RunE: runDetails,
 }
 
 func init() {
@@ -30,7 +42,7 @@ func init() {
 func runDetails(cmd *cobra.Command, args []string) error {
 	changeID := args[0]
 	if err := utils.ValidateChangeID(changeID); err != nil {
-		return fmt.Errorf("invalid change ID: %w", err)
+		return apperr.Usage("invalid change ID: %v", err)
 	}
 
 	cfg, err := config.Load()
@@ -39,10 +51,13 @@ func runDetails(cmd *cobra.Command, args []string) error {
 	}
 
 	if err := cfg.Validate(); err != nil {
-		return fmt.Errorf("invalid configuration: %w", err)
+		return apperr.Config("invalid configuration: %v", err)
 	}
 
 	utils.Debugf("Fetching details for change %s", changeID)
+	if jsonOutput {
+		return printRawChange(cmd, changeID, showFiles)
+	}
 
 	change, err := getChangeDetailsREST(cfg, changeID)
 	if err != nil {
@@ -245,4 +260,20 @@ func displayChangeFiles(cfg *config.Config, changeID string, change *gerrit.Chan
 
 		fmt.Printf("  %s%s%s\n", statusIcon, fileName, changes)
 	}
+}
+
+func printRawChange(cmd *cobra.Command, changeID string, files bool) error {
+	s, err := newSession(cmd)
+	if err != nil {
+		return err
+	}
+	opts := []string{"DETAILED_LABELS", "DETAILED_ACCOUNTS", "CURRENT_REVISION", "CURRENT_COMMIT", "SUBMIT_REQUIREMENTS", "SUBMITTABLE"}
+	if files {
+		opts = append(opts, "CURRENT_FILES")
+	}
+	resp, err := s.client.Do(s.ctx, gerrit.Request{Path: gerrit.Path("changes", changeID), Query: url.Values{"o": opts}})
+	if err != nil {
+		return err
+	}
+	return printRawJSON(resp.Body)
 }

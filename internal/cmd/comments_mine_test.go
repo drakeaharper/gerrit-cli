@@ -16,17 +16,17 @@ func TestBuildMineQueryDefaults(t *testing.T) {
 
 func TestBuildMineQueryAllFilters(t *testing.T) {
 	got := buildMineQuery(
-		"drake.harper@instructure.com",
-		"ashafovaloff@instructure.com",
-		"canvas-lms",
+		"alex.sample@example.com",
+		"pat@example.com",
+		"demo/app",
 		"merged",
 		"2026-01-01",
 		"2026-07-01",
 		`message:"flaky"`,
 	)
 
-	want := "commentby:drake.harper@instructure.com owner:ashafovaloff@instructure.com " +
-		`project:canvas-lms status:merged after:2026-01-01 before:2026-07-01 message:"flaky"`
+	want := "commentby:alex.sample@example.com owner:pat@example.com " +
+		`project:demo/app status:merged after:2026-01-01 before:2026-07-01 message:"flaky"`
 	if got != want {
 		t.Errorf("query mismatch\n got: %q\nwant: %q", got, want)
 	}
@@ -136,9 +136,9 @@ func TestRenderMineMarkdownIncludesReplyContext(t *testing.T) {
 		Changes: []MinedChange{{
 			Number:  418380,
 			Subject: "gradebook: tolerate undefined sticker key",
-			Project: "canvas-lms",
+			Project: "demo/app",
 			Status:  "MERGED",
-			URL:     "https://gerrit.example.com/c/canvas-lms/+/418380",
+			URL:     "https://gerrit.example.com/c/demo/app/+/418380",
 			Threads: []MinedThread{{
 				File:       "ui/shared/x.ts",
 				Line:       42,
@@ -155,7 +155,7 @@ func TestRenderMineMarkdownIncludesReplyContext(t *testing.T) {
 
 	for _, want := range []string{
 		"# Comments by Me",
-		"## [418380](https://gerrit.example.com/c/canvas-lms/+/418380)",
+		"## [418380](https://gerrit.example.com/c/demo/app/+/418380)",
 		"### `ui/shared/x.ts:42` (unresolved)",
 		"**Me**",
 		"**Shaf (reply)**",

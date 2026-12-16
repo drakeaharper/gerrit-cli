@@ -3,6 +3,7 @@
 package gerrittest
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -128,6 +129,7 @@ func (s *Server) Writes() []Recorded {
 
 func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	body, _ := io.ReadAll(r.Body)
+	r.Body = io.NopCloser(bytes.NewReader(body))
 	user, _, _ := r.BasicAuth()
 	path := strings.TrimPrefix(r.URL.EscapedPath(), "/a/")
 	rec := Recorded{Method: r.Method, Path: path, Query: r.URL.Query(), Body: body, User: user}

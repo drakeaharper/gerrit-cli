@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/drakeaharper/gerrit-cli/internal/apperr"
 	"github.com/drakeaharper/gerrit-cli/internal/config"
 	"github.com/drakeaharper/gerrit-cli/internal/gerrit"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
@@ -143,19 +144,22 @@ func runCommentsMine(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("failed to load configuration: %w", err)
 	}
 	if err := cfg.Validate(); err != nil {
-		return fmt.Errorf("invalid configuration: %w", err)
+		return apperr.Config("invalid configuration: %v", err)
 	}
 
+	if jsonOutput {
+		mineFormat = "json"
+	}
 	switch mineFormat {
 	case "text", "json", "markdown":
 	default:
 		return fmt.Errorf("unsupported format %q (want text, json, or markdown)", mineFormat)
 	}
 	if mineConcurrency < 1 {
-		return fmt.Errorf("--concurrency must be at least 1")
+		return apperr.Usage("--concurrency must be at least 1")
 	}
 	if minePageSize < 1 {
-		return fmt.Errorf("--page-size must be at least 1")
+		return apperr.Usage("--page-size must be at least 1")
 	}
 
 	client := restClient(cfg)

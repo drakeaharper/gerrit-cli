@@ -1,13 +1,15 @@
 package cmd
 
 import (
-	"github.com/AlecAivazis/survey/v2"
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"os"
 	"time"
+
+	"github.com/AlecAivazis/survey/v2"
 
 	"github.com/drakeaharper/gerrit-cli/internal/apperr"
 	"github.com/drakeaharper/gerrit-cli/internal/config"
@@ -140,4 +142,16 @@ func done(result any, format string, args ...any) error {
 	}
 	fmt.Fprintf(stdout, "%s %s\n", utils.Green("✓"), msg)
 	return nil
+}
+
+// printRawJSON indents a Gerrit response body as-is, so field names stay
+// Gerrit's own.
+func printRawJSON(body []byte) error {
+	var buf bytes.Buffer
+	if err := json.Indent(&buf, bytes.TrimSpace(body), "", "  "); err != nil {
+		return apperr.Wrap(apperr.KindOther, err, "Gerrit returned invalid JSON")
+	}
+	buf.WriteByte('\n')
+	_, err := stdout.Write(buf.Bytes())
+	return err
 }

@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/drakeaharper/gerrit-cli/internal/apperr"
 	"github.com/drakeaharper/gerrit-cli/internal/config"
 	"github.com/drakeaharper/gerrit-cli/internal/gerrit"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
@@ -48,7 +49,7 @@ func runComments(cmd *cobra.Command, args []string) error {
 	}
 	changeID := args[0]
 	if err := utils.ValidateChangeID(changeID); err != nil {
-		return fmt.Errorf("invalid change ID: %w", err)
+		return apperr.Usage("invalid change ID: %v", err)
 	}
 
 	cfg, err := config.Load()
@@ -57,7 +58,7 @@ func runComments(cmd *cobra.Command, args []string) error {
 	}
 
 	if err := cfg.Validate(); err != nil {
-		return fmt.Errorf("invalid configuration: %w", err)
+		return apperr.Config("invalid configuration: %v", err)
 	}
 
 	utils.Debugf("Fetching comments for change %s", changeID)
@@ -67,6 +68,9 @@ func runComments(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
+	if jsonOutput {
+		return printJSON(toThreadViews(threads))
+	}
 	if len(threads) == 0 {
 		if showAll {
 			fmt.Println("No comments found on this change.")
@@ -92,7 +96,9 @@ type Comment struct {
 	Message     string
 	Updated     string
 	Unresolved  bool
-	InReplyTo   string
+	// RawUnresolved is the comment's own flag; Unresolved becomes the thread's.
+	RawUnresolved bool
+	InReplyTo     string
 }
 
 func getCommentsREST(cfg *config.Config, changeID string) ([]Comment, error) {
@@ -110,17 +116,18 @@ func parseRESTComments(commentsData map[string][]gerrit.CommentInfo) []Comment {
 	for filename, fileComments := range commentsData {
 		for _, ci := range fileComments {
 			comments = append(comments, Comment{
-				ID:          ci.ID,
-				PatchSet:    ci.PatchSet,
-				File:        filename,
-				Line:        ci.Line,
-				Author:      ci.Author.DisplayName(),
-				AuthorEmail: ci.Author.Email,
-				AuthorID:    ci.Author.AccountID,
-				Message:     ci.Message,
-				Updated:     ci.Updated,
-				Unresolved:  ci.Unresolved,
-				InReplyTo:   ci.InReplyTo,
+				ID:            ci.ID,
+				PatchSet:      ci.PatchSet,
+				File:          filename,
+				Line:          ci.Line,
+				Author:        ci.Author.DisplayName(),
+				AuthorEmail:   ci.Author.Email,
+				AuthorID:      ci.Author.AccountID,
+				Message:       ci.Message,
+				Updated:       ci.Updated,
+				Unresolved:    ci.Unresolved,
+				RawUnresolved: ci.Unresolved,
+				InReplyTo:     ci.InReplyTo,
 			})
 		}
 	}

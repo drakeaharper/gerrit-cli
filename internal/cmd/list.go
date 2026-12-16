@@ -3,6 +3,7 @@ package cmd
 import (
 	"fmt"
 
+	"github.com/drakeaharper/gerrit-cli/internal/apperr"
 	"github.com/drakeaharper/gerrit-cli/internal/config"
 	"github.com/drakeaharper/gerrit-cli/internal/gerrit"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
@@ -37,7 +38,7 @@ func runList(cmd *cobra.Command, args []string) error {
 	}
 
 	if err := cfg.Validate(); err != nil {
-		return fmt.Errorf("invalid configuration: %w", err)
+		return apperr.Config("invalid configuration: %v", err)
 	}
 
 	// Build query based on flags
@@ -55,6 +56,14 @@ func runList(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
+	if jsonOutput {
+		var rules *reviewRules
+		if reviewer {
+			r := reviewRulesFromConfig(cfg)
+			rules = &r
+		}
+		return printChanges(cfg, changes, rules)
+	}
 	if len(changes) == 0 {
 		if reviewer {
 			fmt.Println("No changes found that need your review.")

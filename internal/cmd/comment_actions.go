@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/AlecAivazis/survey/v2"
+	"github.com/drakeaharper/gerrit-cli/internal/apperr"
 	"github.com/drakeaharper/gerrit-cli/internal/config"
 	"github.com/drakeaharper/gerrit-cli/internal/gerrit"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
@@ -128,65 +129,6 @@ func getCurrentRevision(client *gerrit.RESTClient, changeID string) (string, err
 	return change.CurrentRevision, nil
 }
 
-// postThreadReply posts a reply (optionally toggling resolution) onto an
-// existing comment thread.
-//
-// The reply is posted against the change's CURRENT revision, not the patch set
-// the parent comment lives on. Gerrit's Set-Review requires every comment's
-// path to be in that revision's changed-file list; a comment can be anchored to
-// an older patch set where its file is NOT part of the diff (e.g. the commented
-// line was only removed in a later patch set), and posting there fails with a
-// 400 "file ... not found in revision". The current revision is where the
-// thread's file is actually part of the diff, and in_reply_to keeps the reply
-// in the same thread regardless of which patch set it is posted against.
-//
-// If the file/line does not map onto the current revision (the file was deleted
-// there, or the line is out of range) the inline post is retried as a
-// file-level reply, which skips line validation while still threading.
-func postThreadReply(client *gerrit.RESTClient, changeID string, thread []Comment, message string, unresolved *bool) error {
-	file, reply, err := buildThreadReply(thread, message, unresolved)
-	if err != nil {
-		return err
-	}
-
-	revision, err := getCurrentRevision(client, changeID)
-	if err != nil {
-		return err
-	}
-
-	err = client.PostReviewWithComments(changeID, revision, map[string][]gerrit.ReviewComment{file: {reply}})
-	if err != nil {
-		// Retry as a file-level reply (no line) in case the line no longer maps
-		// onto the current revision. Threading is preserved by in_reply_to.
-		reply.Line = 0
-		if ferr := client.PostReviewWithComments(changeID, revision, map[string][]gerrit.ReviewComment{file: {reply}}); ferr == nil {
-			return nil
-		}
-		return err
-	}
-	return nil
-}
-
-// buildThreadReply builds the file key and comment payload for a reply to an
-// existing thread. It uses the thread ROOT's file and line for the reply's
-// coordinates and points in_reply_to at the thread's LAST comment so the reply
-// lands in the same thread. The revision to post against is decided by the
-// caller (the current revision — see postThreadReply).
-func buildThreadReply(thread []Comment, message string, unresolved *bool) (file string, reply gerrit.ReviewComment, err error) {
-	root := thread[0]
-	last := thread[len(thread)-1]
-	if last.ID == "" {
-		return "", gerrit.ReviewComment{}, fmt.Errorf("comment ID not available (REST API required)")
-	}
-
-	return root.File, gerrit.ReviewComment{
-		InReplyTo:  last.ID,
-		Line:       root.Line,
-		Message:    message,
-		Unresolved: unresolved,
-	}, nil
-}
-
 func loadConfigAndClient() (*config.Config, *gerrit.RESTClient, error) {
 	s, err := newSession(nil)
 	if err != nil {
@@ -198,7 +140,7 @@ func loadConfigAndClient() (*config.Config, *gerrit.RESTClient, error) {
 func selectThread(threads [][]Comment, threadIdx int, label string) ([]Comment, error) {
 	if threadIdx > 0 {
 		if threadIdx > len(threads) {
-			return nil, fmt.Errorf("thread index %d out of range (1-%d)", threadIdx, len(threads))
+			return nil, apperr.Usage("thread index %d out of range (1-%d)", threadIdx, len(threads))
 		}
 		return threads[threadIdx-1], nil
 	}
@@ -248,15 +190,15 @@ func promptMessage(flagValue string, label string) (string, error) {
 func runCommentsReply(cmd *cobra.Command, args []string) error {
 	changeID := args[0]
 	if err := utils.ValidateChangeID(changeID); err != nil {
-		return fmt.Errorf("invalid change ID: %w", err)
+		return apperr.Usage("invalid change ID: %v", err)
 	}
 
-	cfg, client, err := loadConfigAndClient()
+	s, err := newSession(cmd)
 	if err != nil {
 		return err
 	}
 
-	threads, err := getOrderedThreads(cfg, changeID, false)
+	threads, err := getOrderedThreads(s.cfg, changeID, false)
 	if err != nil {
 		return err
 	}
@@ -274,19 +216,17 @@ func runCommentsReply(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	if err := postThreadReply(client, changeID, thread, message, nil); err != nil {
-		return fmt.Errorf("failed to post reply: %w", err)
+	res, err := postThreadReply(s, changeID, thread, message, nil)
+	if err != nil {
+		return err
 	}
-
-	root := thread[0]
-	fmt.Printf("%s Reply posted to %s:%d\n", utils.Green("✓"), root.File, root.Line)
-	return nil
+	return done(res, "Reply posted to %s", describeReply(res))
 }
 
 func runCommentsAdd(cmd *cobra.Command, args []string) error {
 	changeID := args[0]
 	if err := utils.ValidateChangeID(changeID); err != nil {
-		return fmt.Errorf("invalid change ID: %w", err)
+		return apperr.Usage("invalid change ID: %v", err)
 	}
 
 	_, client, err := loadConfigAndClient()
@@ -345,7 +285,7 @@ func runCommentsAdd(cmd *cobra.Command, args []string) error {
 		}
 		line, err = strconv.Atoi(lineStr)
 		if err != nil || line <= 0 {
-			return fmt.Errorf("invalid line number: %s", lineStr)
+			return apperr.Usage("invalid line number: %s", lineStr)
 		}
 	}
 
@@ -365,37 +305,36 @@ func runCommentsAdd(cmd *cobra.Command, args []string) error {
 	}
 
 	if err := client.PostReviewWithComments(changeID, revision, comments); err != nil {
-		return fmt.Errorf("failed to post comment: %w", err)
+		return err
 	}
 
 	state := "unresolved"
 	if !addUnresolved {
 		state = "resolved"
 	}
-	fmt.Printf("%s Comment added to %s:%d (%s)\n", utils.Green("✓"), filePath, line, state)
-	return nil
+	return done(map[string]any{"change": changeID, "revision": revision, "file": filePath, "line": line, "unresolved": addUnresolved}, "Comment added to %s:%d (%s)", filePath, line, state)
 }
 
 func runCommentsResolve(cmd *cobra.Command, args []string) error {
-	return runResolveAction(args, true)
+	return runResolveAction(cmd, args, true)
 }
 
 func runCommentsUnresolve(cmd *cobra.Command, args []string) error {
-	return runResolveAction(args, false)
+	return runResolveAction(cmd, args, false)
 }
 
-func runResolveAction(args []string, resolve bool) error {
+func runResolveAction(cmd *cobra.Command, args []string, resolve bool) error {
 	changeID := args[0]
 	if err := utils.ValidateChangeID(changeID); err != nil {
-		return fmt.Errorf("invalid change ID: %w", err)
+		return apperr.Usage("invalid change ID: %v", err)
 	}
 
-	cfg, client, err := loadConfigAndClient()
+	s, err := newSession(cmd)
 	if err != nil {
 		return err
 	}
 
-	threads, err := getOrderedThreads(cfg, changeID, true)
+	threads, err := getOrderedThreads(s.cfg, changeID, true)
 	if err != nil {
 		return err
 	}
@@ -441,21 +380,15 @@ func runResolveAction(args []string, resolve bool) error {
 		}
 	}
 
-	if err := postThreadReply(client, changeID, thread, message, boolPtr(!resolve)); err != nil {
-		action := "resolve"
-		if !resolve {
-			action = "unresolve"
-		}
-		return fmt.Errorf("failed to %s thread: %w", action, err)
+	res, err := postThreadReply(s, changeID, thread, message, boolPtr(!resolve))
+	if err != nil {
+		return err
 	}
-
-	root := thread[0]
-	if resolve {
-		fmt.Printf("%s Thread on %s:%d marked as resolved\n", utils.Green("✓"), root.File, root.Line)
-	} else {
-		fmt.Printf("%s Thread on %s:%d marked as unresolved\n", utils.Yellow("!"), root.File, root.Line)
+	state := "resolved"
+	if !resolve {
+		state = "unresolved"
 	}
-	return nil
+	return done(res, "Thread on %s marked as %s", describeReply(res), state)
 }
 
 func runCommentsAddBatch(client *gerrit.RESTClient, changeID, revision, source string) error {
@@ -475,13 +408,13 @@ func runCommentsAddBatch(client *gerrit.RESTClient, changeID, revision, source s
 	comments := make(map[string][]gerrit.ReviewComment, len(inputs))
 	for i, in := range inputs {
 		if in.File == "" {
-			return fmt.Errorf("batch entry %d: file is required", i+1)
+			return apperr.Usage("batch entry %d: file is required", i+1)
 		}
 		if in.Line <= 0 {
-			return fmt.Errorf("batch entry %d (%s): line must be > 0", i+1, in.File)
+			return apperr.Usage("batch entry %d (%s): line must be > 0", i+1, in.File)
 		}
 		if strings.TrimSpace(in.Message) == "" {
-			return fmt.Errorf("batch entry %d (%s:%d): message is required", i+1, in.File, in.Line)
+			return apperr.Usage("batch entry %d (%s:%d): message is required", i+1, in.File, in.Line)
 		}
 		unresolved := in.Unresolved
 		if unresolved == nil {
@@ -495,12 +428,9 @@ func runCommentsAddBatch(client *gerrit.RESTClient, changeID, revision, source s
 	}
 
 	if err := client.PostReviewWithComments(changeID, revision, comments); err != nil {
-		return fmt.Errorf("failed to post batch comments: %w", err)
+		return err
 	}
-
-	fmt.Printf("%s Posted %d comment(s) across %d file(s)\n",
-		utils.Green("✓"), len(inputs), len(comments))
-	return nil
+	return done(map[string]any{"change": changeID, "revision": revision, "comments": len(inputs), "files": len(comments)}, "Posted %d comment(s) across %d file(s)", len(inputs), len(comments))
 }
 
 func readBatchSource(source string) ([]byte, error) {
@@ -516,4 +446,20 @@ func readBatchSource(source string) ([]byte, error) {
 		return nil, fmt.Errorf("failed to read batch file %s: %w", source, err)
 	}
 	return data, nil
+}
+
+func describeReply(r replyResult) string {
+	where := r.File
+	if r.Line > 0 {
+		where = fmt.Sprintf("%s:%d", r.File, r.Line)
+	}
+	switch r.Strategy {
+	case "current":
+		return where
+	case "current-file-level":
+		return where + " (file-level; the line is gone in the current patch set)"
+	case "draft":
+		return where + fmt.Sprintf(" (via a published draft on patch set %s)", r.Revision)
+	}
+	return where + fmt.Sprintf(" (on patch set %s, where the file is still in the diff)", r.Revision)
 }
