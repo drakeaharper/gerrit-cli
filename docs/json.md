@@ -151,6 +151,16 @@ are the field reference.
 | `review`, `drafts publish` | ReviewResult |
 | `submit`, `abandon`, `restore`, `revert` | ChangeInfo (for `revert`, the new change) |
 | `drafts add`, `drafts edit` | CommentInfo |
+| `edit show` | EditInfo with its file list (`{}` when there is no edit) |
+| `change create`, `change move`, `change cherry-pick` | ChangeInfo |
+| `change included-in` | IncludedInInfo |
+| `change submitted-together` | array of ChangeInfo |
+| `change mergeable` | MergeableInfo |
+| `change actions` | map of action name to ActionInfo |
+| `change check` | ChangeInfo with `problems` |
+| `change commit` | CommitInfo |
+| `change pure-revert` | PureRevertInfo |
+| `blame` | array of BlameInfo |
 
 ## Small gerry objects
 
@@ -164,6 +174,12 @@ are the field reference.
 | `drafts delete` | `deleted` (array of draft IDs) |
 | `attention add` / `remove` | `added` / `removed` (array of accounts) |
 | `votes delete` | `change`, `account`, `label` |
+| `edit put` | `change`, `file`, `bytes` |
+| other `edit` writes, `change message` | `change` |
+| `change delete` | `change`, `deleted` |
+| `change private` | `change`, `private` |
+| `change description` | `description` |
+| `star` | `change`, `starred` |
 
 ## `api` and `call`
 

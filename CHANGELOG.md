@@ -29,6 +29,13 @@ Work in progress on the `gerry-overhaul` branch. See
   `remove`), `reviewers` (`suggest`), `votes` (`delete`),
   `review` (flags or a ReviewInput file), `submit`, `abandon`,
   `restore`, `revert`, `wip`, `ready`, `topic`, `hashtags`.
+- `edit` (`show`, `cat`, `put`, `rm`, `mv`, `restore`,
+  `message`, `publish`, `rebase`, `discard`) to change files on
+  the server without a checkout.
+- `change` (`create`, `move`, `delete`, `private`, `message`,
+  `description`, `included-in`, `submitted-together`,
+  `mergeable`, `actions`, `check`, `commit`, `pure-revert`,
+  `cherry-pick`), plus `blame` and `star`.
 - Config from env alone: `GERRIT_URL` (or `GERRIT_SERVER`) plus
   `GERRIT_USER`. `GERRY_CONFIG` picks another config file.
 

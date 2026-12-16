@@ -58,6 +58,22 @@ func ask(p survey.Prompt, response any, flag string, opts ...survey.AskOpt) erro
 	return nil
 }
 
+// confirm asks before an action that cannot be undone. --yes or --dry-run
+// skips the question; without a terminal --yes is required.
+func confirm(cmd *cobra.Command, question string) error {
+	if yes, _ := cmd.Flags().GetBool("yes"); yes || dryRun {
+		return nil
+	}
+	ok := false
+	if err := ask(&survey.Confirm{Message: question}, &ok, "--yes"); err != nil {
+		return err
+	}
+	if !ok {
+		return apperr.Usage("canceled")
+	}
+	return nil
+}
+
 // session holds what most commands need: the loaded config, a client with the
 // global flags applied, and a context.
 type session struct {
