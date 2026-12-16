@@ -1,0 +1,44 @@
+version: 2
+
+project_name: gerry
+
+before:
+  hooks:
+    - go mod tidy
+    - go run ./cmd/gendocs
+
+builds:
+  - id: gerry
+    main: ./cmd/gerry
+    binary: gerry
+    env:
+      - CGO_ENABLED=0
+    goos: [darwin, linux, windows]
+    goarch: [amd64, arm64]
+    ldflags:
+      - -s -w -X main.Version={{ .Version }} -X main.BuildTime={{ .Date }}
+
+archives:
+  - id: gerry
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - README.md
+      - CHANGELOG.md
+      - man/*.1
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  use: git
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+
+release:
+  draft: true
