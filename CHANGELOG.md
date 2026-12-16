@@ -40,6 +40,12 @@ Work in progress on the `gerry-overhaul` branch. See
   `plugin` and `docs` read commands; `branch`/`tag` `create` and
   `delete`. `project commit` and `project cat` take a branch name
   as well as a SHA.
+- `gerry mcp`: an MCP server on stdio with 12 read tools, and
+  `post_review`, `reply_to_thread` and `add_reviewers` behind
+  `--allow-writes`. Write endpoints through `call_endpoint` are
+  refused unless writes are allowed.
+- A Claude Code plugin (`.claude-plugin/`) with a `gerry` skill
+  and the MCP server.
 - `call` accepts an endpoint's query parameters as `key=value`
   arguments, not only with `-q`.
 - Config from env alone: `GERRIT_URL` (or `GERRIT_SERVER`) plus
@@ -54,6 +60,10 @@ Work in progress on the `gerry-overhaul` branch. See
   a message instead.
 - Logs go to stderr, so stdout stays parseable.
 - An env password is never written back to the config file.
+- Thread indexes now mean the same thread everywhere. Before,
+  `comments --all` numbered all threads while `reply` and
+  `resolve` numbered only the ones they could act on, so `-t`
+  could pick a different thread than the one shown.
 - `api --decode` asks Gerrit for base64, so file content and
   patches decode instead of failing.
 
@@ -69,5 +79,8 @@ Work in progress on the `gerry-overhaul` branch. See
   non-zero keep working.
 - **Error text changed.** Messages now include the HTTP status,
   method, path and Gerrit's own text.
+- **Thread numbers can change.** `gerry comments` now numbers
+  threads over all of them, resolved included, so an open thread
+  may show as `[2]` where it used to be `[1]`.
 - Queries are passed to Gerrit as typed. Callers that escaped
   queries themselves no longer need to.

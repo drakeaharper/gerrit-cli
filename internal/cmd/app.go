@@ -17,6 +17,7 @@ import (
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
 	"github.com/mattn/go-isatty"
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 )
 
 var (
@@ -170,4 +171,22 @@ func printRawJSON(body []byte) error {
 	buf.WriteByte('\n')
 	_, err := stdout.Write(buf.Bytes())
 	return err
+}
+
+// resetFlags puts every flag back to its default, so the command tree can run
+// again in the same process (tests and the MCP server do this).
+func resetFlags(c *cobra.Command) {
+	reset := func(f *pflag.Flag) {
+		if sv, ok := f.Value.(pflag.SliceValue); ok {
+			_ = sv.Replace(nil)
+		} else {
+			_ = f.Value.Set(f.DefValue)
+		}
+		f.Changed = false
+	}
+	c.Flags().VisitAll(reset)
+	c.PersistentFlags().VisitAll(reset)
+	for _, sub := range c.Commands() {
+		resetFlags(sub)
+	}
 }

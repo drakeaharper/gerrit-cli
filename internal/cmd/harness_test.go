@@ -16,8 +16,6 @@ import (
 	"github.com/drakeaharper/gerrit-cli/internal/apperr"
 	"github.com/drakeaharper/gerrit-cli/internal/gerrittest"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
-	"github.com/spf13/cobra"
-	"github.com/spf13/pflag"
 )
 
 var update = flag.Bool("update", false, "rewrite golden files")
@@ -64,22 +62,6 @@ func setupEnv(t *testing.T, srv *gerrittest.Server, extra map[string]any) string
 	}
 	t.Setenv("GERRY_CONFIG", path)
 	return home
-}
-
-func resetFlags(c *cobra.Command) {
-	reset := func(f *pflag.Flag) {
-		if sv, ok := f.Value.(pflag.SliceValue); ok {
-			_ = sv.Replace(nil)
-		} else {
-			_ = f.Value.Set(f.DefValue)
-		}
-		f.Changed = false
-	}
-	c.Flags().VisitAll(reset)
-	c.PersistentFlags().VisitAll(reset)
-	for _, sub := range c.Commands() {
-		resetFlags(sub)
-	}
 }
 
 // run executes gerry with args against the current env and captures output,
