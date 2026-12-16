@@ -225,8 +225,8 @@ func selectThread(threads [][]Comment, threadIdx int, label string) ([]Comment, 
 		Message: label,
 		Options: options,
 	}
-	if err := survey.AskOne(prompt, &selected); err != nil {
-		return nil, fmt.Errorf("cancelled: %w", err)
+	if err := ask(prompt, &selected, "--thread"); err != nil {
+		return nil, err
 	}
 	return threads[selected], nil
 }
@@ -239,8 +239,8 @@ func promptMessage(flagValue string, label string) (string, error) {
 	prompt := &survey.Input{
 		Message: label,
 	}
-	if err := survey.AskOne(prompt, &msg, survey.WithValidator(survey.Required)); err != nil {
-		return "", fmt.Errorf("cancelled: %w", err)
+	if err := ask(prompt, &msg, "--message", survey.WithValidator(survey.Required)); err != nil {
+		return "", err
 	}
 	return msg, nil
 }
@@ -328,8 +328,8 @@ func runCommentsAdd(cmd *cobra.Command, args []string) error {
 			Message: "Select file to comment on:",
 			Options: fileNames,
 		}
-		if err := survey.AskOne(prompt, &selected); err != nil {
-			return fmt.Errorf("cancelled: %w", err)
+		if err := ask(prompt, &selected, "--file"); err != nil {
+			return err
 		}
 		filePath = fileNames[selected]
 	}
@@ -340,8 +340,8 @@ func runCommentsAdd(cmd *cobra.Command, args []string) error {
 		prompt := &survey.Input{
 			Message: "Line number:",
 		}
-		if err := survey.AskOne(prompt, &lineStr, survey.WithValidator(survey.Required)); err != nil {
-			return fmt.Errorf("cancelled: %w", err)
+		if err := ask(prompt, &lineStr, "--line", survey.WithValidator(survey.Required)); err != nil {
+			return err
 		}
 		line, err = strconv.Atoi(lineStr)
 		if err != nil || line <= 0 {

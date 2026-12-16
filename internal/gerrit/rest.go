@@ -178,3 +178,12 @@ func (c *RESTClient) RebaseChange(changeID, base string, allowConflicts bool) (*
 	}
 	return &change, nil
 }
+
+// TestConnectionAuthenticated checks the credential, not just reachability.
+func (c *RESTClient) TestConnectionAuthenticated() error {
+	_, err := c.GetSelf()
+	return err
+}
+
+// FailedClient returns a client whose every call fails with err.
+func FailedClient(err error) *RESTClient { return &RESTClient{err: err} }

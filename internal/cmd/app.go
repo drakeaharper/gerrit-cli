@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"github.com/AlecAivazis/survey/v2"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -42,6 +43,17 @@ func needInput(flag string) error {
 		return nil
 	}
 	return apperr.Usage("%s is required when not running in a terminal", flag)
+}
+
+// ask runs an interactive prompt, or fails naming flag when it cannot.
+func ask(p survey.Prompt, response any, flag string, opts ...survey.AskOpt) error {
+	if err := needInput(flag); err != nil {
+		return err
+	}
+	if err := survey.AskOne(p, response, opts...); err != nil {
+		return apperr.Wrap(apperr.KindUsage, err, "canceled")
+	}
+	return nil
 }
 
 // session holds what most commands need: the loaded config, a client with the
@@ -98,7 +110,7 @@ func newClient(cfg *config.Config) (*gerrit.Client, error) {
 func restClient(cfg *config.Config) *gerrit.RESTClient {
 	client, err := newClient(cfg)
 	if err != nil {
-		return restClient(cfg)
+		return gerrit.FailedClient(err)
 	}
 	return gerrit.WrapClient(client, context.Background())
 }

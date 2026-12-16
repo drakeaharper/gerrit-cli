@@ -47,7 +47,7 @@ var SecurityRunner = func(args ...string) ([]byte, error) {
 	return exec.Command("/usr/bin/security", args...).Output() //nolint:gosec // fixed binary, args built here
 }
 
-var keychainSupported = runtime.GOOS == "darwin"
+var KeychainSupported = runtime.GOOS == "darwin"
 
 func (c *Config) Host() string {
 	if c.URL != "" {
@@ -80,7 +80,7 @@ func (c *Config) ResolveCredential() Credential {
 }
 
 func (c *Config) KeychainSecret() (string, error) {
-	if !keychainSupported {
+	if !KeychainSupported {
 		return "", errors.New("keychain is only supported on macOS")
 	}
 	out, err := SecurityRunner("find-generic-password", "-s", KeychainService, "-a", c.KeychainAccount(), "-w")
@@ -91,7 +91,7 @@ func (c *Config) KeychainSecret() (string, error) {
 }
 
 func (c *Config) StoreKeychain(secret string) error {
-	if !keychainSupported {
+	if !KeychainSupported {
 		return apperr.Config("the keychain is only supported on macOS; use --store netrc")
 	}
 	if _, err := SecurityRunner("add-generic-password", "-U", "-s", KeychainService, "-a", c.KeychainAccount(), "-l", "gerry Gerrit credential", "-w", secret); err != nil {
@@ -101,7 +101,7 @@ func (c *Config) StoreKeychain(secret string) error {
 }
 
 func (c *Config) DeleteKeychain() error {
-	if !keychainSupported {
+	if !KeychainSupported {
 		return nil
 	}
 	_, err := SecurityRunner("delete-generic-password", "-s", KeychainService, "-a", c.KeychainAccount())
@@ -227,3 +227,5 @@ func (c *Config) StoreNetrc(secret string) (string, error) {
 	}
 	return path, nil
 }
+
+func KeychainAvailable() bool { return KeychainSupported }

@@ -21,10 +21,10 @@ func isolate(t *testing.T) string {
 	}
 	SetPath("")
 	t.Cleanup(func() { SetPath("") })
-	keychain := keychainSupported
+	keychain := KeychainSupported
 	runner := SecurityRunner
-	keychainSupported = false
-	t.Cleanup(func() { keychainSupported, SecurityRunner = keychain, runner })
+	KeychainSupported = false
+	t.Cleanup(func() { KeychainSupported, SecurityRunner = keychain, runner })
 	return dir
 }
 
@@ -187,7 +187,7 @@ func TestReviewabilityRules(t *testing.T) {
 
 func TestKeychain(t *testing.T) {
 	isolate(t)
-	keychainSupported = true
+	KeychainSupported = true
 	var calls [][]string
 	SecurityRunner = func(args ...string) ([]byte, error) {
 		calls = append(calls, args)
@@ -222,7 +222,7 @@ func TestKeychain(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 
-	keychainSupported = false
+	KeychainSupported = false
 	if _, err := cfg.KeychainSecret(); err == nil {
 		t.Error("keychain used off macOS")
 	}
