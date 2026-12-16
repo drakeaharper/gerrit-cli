@@ -107,7 +107,7 @@ internal/gerrit/
   changes.go ...           typed wrappers for daily workflows
   types.go                 Gerrit JSON entities used by typed wrappers
 internal/config/
-  config.go                file, env, --config, base_url override
+  config.go                file, env, --config, url override
   credentials.go           env, keychain, netrc, file; never logged
 internal/output/           JSON and human printers, golden test helpers
 internal/cmd/              cobra commands
@@ -119,13 +119,14 @@ internal/mcp/              stdio JSON-RPC server
 - `Do(ctx, Request) (*Response, error)` where `Request` holds method, path,
   query, JSON or raw body, and headers. Every other call goes through it,
   including the raw escape hatch.
-- Base URL from `base_url` in config or `GERRIT_URL`; otherwise derived from
+- Base URL from `url` in config or `GERRIT_URL`; otherwise derived from
   `server`/`http_port` the way it is today. Auth by HTTP Basic against `/a/`.
 - Timeouts: 10s dial, 30s response headers, overall `--timeout` (default 60s).
 - Retries: up to 3 attempts with jittered exponential backoff on network
-  errors and 429/502/503/504, honoring `Retry-After`. Only GET, HEAD and PUT
-  or DELETE that Gerrit documents as idempotent are retried. POST is never
-  retried.
+  errors and 429/502/503/504, honoring `Retry-After`. Only GET and HEAD are
+  retried. (Decided during phase 1: a retried PUT or DELETE that reached
+  Gerrit before the connection dropped can still surprise a reviewer, and
+  writes are rare enough that one try is fine.)
 - Errors carry the HTTP status, method, path and Gerrit's response text, for
   example `gerrit: 409 Conflict on POST /changes/123/submit: change is new but
   not mergeable`.
@@ -226,7 +227,7 @@ noun-first grouping, with top-level shortcuts for the daily actions.
 gerry
   init, auth (status|login|migrate|logout), version, update
   list, team, search [--all] [--saved NAME], saved (add|list|rm)
-  show <change> (details stays as an alias with today's output)
+  details <change> (alias show)
   files, diff, cat, patch, blame, related, messages
   comments (reply|add|resolve|unresolve|mine), comment, drafts (add|edit|delete|publish)
   vote, review, votes (delete), reviewers (suggest), share, unshare
@@ -254,7 +255,7 @@ Each phase ends with a pushed commit that builds and passes tests.
    dry-run, retries, pagination, registry table, `endpoints`, `call`, `api`,
    global `--json`/`--dry-run`/`--timeout`, test harness (httptest fake
    server, golden files). Registry test walks all 335 rows.
-2. **Credentials and config.** `base_url`, `--config`, env/keychain/netrc,
+2. **Credentials and config.** `url`, `--config`, env/keychain/netrc,
    `auth` commands, viper removal, non-TTY prompt guard.
 3. **Daily review workflows.** Port existing commands to the new client with
    `--json`; drop SSH fallbacks; fix the deleted-line reply bug (current
