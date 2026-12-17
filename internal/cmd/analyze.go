@@ -57,11 +57,8 @@ Examples:
 }
 
 func init() {
-	now := time.Now()
-	startOfYear := time.Date(now.Year(), 1, 1, 0, 0, 0, 0, now.Location())
-
-	analyzeCmd.Flags().StringVarP(&analyzeStartDate, "start-date", "s", startOfYear.Format("2006-01-02"), "Start date (YYYY-MM-DD)")
-	analyzeCmd.Flags().StringVarP(&analyzeEndDate, "end-date", "e", now.Format("2006-01-02"), "End date (YYYY-MM-DD)")
+	analyzeCmd.Flags().StringVarP(&analyzeStartDate, "start-date", "s", "", "Start date (YYYY-MM-DD; default January 1 of this year)")
+	analyzeCmd.Flags().StringVarP(&analyzeEndDate, "end-date", "e", "", "End date (YYYY-MM-DD; default today)")
 	analyzeCmd.Flags().StringVarP(&analyzeRepo, "repo", "r", "", "Filter by specific repository (project)")
 	analyzeCmd.Flags().StringVarP(&analyzeFormat, "format", "f", "markdown", "Output format: markdown, json, csv")
 	analyzeCmd.Flags().StringVarP(&analyzeOutput, "output", "o", "", "Output file (default: stdout)")
@@ -89,6 +86,13 @@ func runAnalyze(cmd *cobra.Command, args []string) error {
 		return apperr.Config("invalid configuration: %v", err)
 	}
 
+	now := utils.Now()
+	if analyzeStartDate == "" {
+		analyzeStartDate = time.Date(now.Year(), 1, 1, 0, 0, 0, 0, now.Location()).Format("2006-01-02")
+	}
+	if analyzeEndDate == "" {
+		analyzeEndDate = now.Format("2006-01-02")
+	}
 	if _, err := time.Parse("2006-01-02", analyzeStartDate); err != nil {
 		return apperr.Usage("invalid start date format (use YYYY-MM-DD): %v", err)
 	}

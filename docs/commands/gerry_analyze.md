@@ -32,14 +32,14 @@ gerry analyze [flags]
 ### Options
 
 ```
-  -e, --end-date string     End date (YYYY-MM-DD) (default "2026-12-16")
+  -e, --end-date string     End date (YYYY-MM-DD; default today)
   -f, --format string       Output format: markdown, json, csv (default "markdown")
   -h, --help                help for analyze
       --max-changes int     Maximum total changes to fetch (safety limit) (default 10000)
   -o, --output string       Output file (default: stdout)
       --page-size int       Number of results per page (default 500)
   -r, --repo string         Filter by specific repository (project)
-  -s, --start-date string   Start date (YYYY-MM-DD) (default "2026-01-01")
+  -s, --start-date string   Start date (YYYY-MM-DD; default January 1 of this year)
       --timeout int         Request timeout in seconds (default: 300) (default 300)
 ```
 
