@@ -17,7 +17,7 @@ All eight phases of the plan have landed.
 | 4 | `edit ...`, `change ...`, `blame`, `star` |
 | 5 | `project`, `branch`, `tag`, `account`, `group`, `server`, `plugin`, `docs` |
 | 6 | `gerry mcp` (read-only unless `--allow-writes`), `skills/gerry/SKILL.md`, `.claude-plugin/` |
-| 7 | Generated `docs/commands` and `man/` with a sync test, completion (cobra), GitHub Actions CI, golangci-lint config, goreleaser config and a tag-only release workflow that makes a draft release |
+| 7 | Generated `docs/commands` and `man/` with a sync test, completion (cobra), golangci-lint config and goreleaser config. No GitHub Actions: Drake chose to keep CI out of the repo |
 | 8 | `saved` searches, `watch`, `update` safety checks |
 
 Fixes found along the way: thread indexes that meant different
@@ -71,8 +71,9 @@ httptest only.
   `call_endpoint` unless started with `--allow-writes`.
 - `watch --max-wait` instead of `--timeout`, which is the global
   per-request timeout.
-- The release workflow creates a draft release, so a tag alone does
-  not publish anything.
+- No GitHub Actions workflows. Run `go test -race ./...` and
+  golangci-lint locally before merging. goreleaser runs by hand, and
+  its config makes a draft release.
 - The doc generator lives in `cmd/gendocs`, so the markdown and man
   libraries stay out of the gerry binary.
 - Help text, README examples and one unit test used real colleagues'
