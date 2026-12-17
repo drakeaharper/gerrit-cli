@@ -1,0 +1,72 @@
+.nh
+.TH "GERRY" "1" "Jan 2026" "gerry" "User Commands"
+
+.SH NAME
+.PP
+gerry-mcp - Run an MCP server on stdio so AI agents can use Gerrit
+
+
+.SH SYNOPSIS
+.PP
+\fBgerry mcp [flags]\fP
+
+
+.SH DESCRIPTION
+.PP
+Run a Model Context Protocol server over stdin and stdout. Each tool runs
+the matching gerry command, with the same config, credentials and errors.
+
+.PP
+Tools are read-only unless --allow-writes is set. Even then, every write tool
+takes dry_run, and nothing is ever submitted, abandoned or deleted: those stay
+with a person at the terminal.
+
+.PP
+Register it with Claude Code:
+  claude mcp add gerry -- gerry mcp
+  claude mcp add gerry-rw -- gerry mcp --allow-writes
+
+
+.SH OPTIONS
+.PP
+\fB--allow-writes\fP[=false]
+	offer tools that post reviews, replies and reviewers
+
+.PP
+\fB-h\fP, \fB--help\fP[=false]
+	help for mcp
+
+
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.PP
+\fB--config\fP=""
+	config file (default $GERRY_CONFIG or ~/.gerry/config.json)
+
+.PP
+\fB--dry-run\fP[=false]
+	print write requests to stderr instead of sending them
+
+.PP
+\fB--json\fP[=false]
+	print machine-readable JSON
+
+.PP
+\fB--no-color\fP[=false]
+	disable colored output (also NO_COLOR)
+
+.PP
+\fB--no-input\fP[=false]
+	never prompt; fail when a value is missing
+
+.PP
+\fB--timeout\fP=1m0s
+	timeout for each Gerrit request
+
+.PP
+\fB-v\fP, \fB--verbose\fP[=false]
+	log requests and debug details to stderr
+
+
+.SH SEE ALSO
+.PP
+\fBgerry(1)\fP

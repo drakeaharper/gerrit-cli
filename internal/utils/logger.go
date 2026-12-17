@@ -27,7 +27,7 @@ type Logger struct {
 var defaultLogger *Logger
 
 func init() {
-	defaultLogger = NewLogger(InfoLevel, os.Stdout)
+	defaultLogger = NewLogger(InfoLevel, os.Stderr)
 }
 
 func NewLogger(level LogLevel, output io.Writer) *Logger {

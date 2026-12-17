@@ -3,13 +3,13 @@ package cmd
 import (
 	"encoding/json"
 	"fmt"
-	"net/url"
 	"os"
 	"regexp"
 	"sort"
 	"strings"
 	"sync"
 
+	"github.com/drakeaharper/gerrit-cli/internal/apperr"
 	"github.com/drakeaharper/gerrit-cli/internal/config"
 	"github.com/drakeaharper/gerrit-cli/internal/gerrit"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
@@ -53,16 +53,16 @@ Examples:
   gerry comments mine
 
   # Your review comments on one author's changes, as JSON for further analysis
-  gerry comments mine --owner ashafovaloff@instructure.com --format json -o review-log.json
+  gerry comments mine --owner pat@example.com --format json -o review-log.json
 
   # Include the replies you got, so each thread reads as a conversation
-  gerry comments mine --owner ashafovaloff@instructure.com --thread
+  gerry comments mine --owner pat@example.com --thread
 
   # Only what is still unresolved, this quarter, in one repo
-  gerry comments mine --unresolved --since 2026-04-01 --project canvas-lms
+  gerry comments mine --unresolved --since 2026-04-01 --project demo/app
 
   # Someone else's review comments, as a markdown digest
-  gerry comments mine --author ashafovaloff@instructure.com --format markdown`,
+  gerry comments mine --author pat@example.com --format markdown`,
 	Args: cobra.NoArgs,
 	RunE: runCommentsMine,
 }
@@ -144,22 +144,25 @@ func runCommentsMine(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("failed to load configuration: %w", err)
 	}
 	if err := cfg.Validate(); err != nil {
-		return fmt.Errorf("invalid configuration: %w", err)
+		return apperr.Config("invalid configuration: %v", err)
 	}
 
+	if jsonOutput {
+		mineFormat = "json"
+	}
 	switch mineFormat {
 	case "text", "json", "markdown":
 	default:
 		return fmt.Errorf("unsupported format %q (want text, json, or markdown)", mineFormat)
 	}
 	if mineConcurrency < 1 {
-		return fmt.Errorf("--concurrency must be at least 1")
+		return apperr.Usage("--concurrency must be at least 1")
 	}
 	if minePageSize < 1 {
-		return fmt.Errorf("--page-size must be at least 1")
+		return apperr.Usage("--page-size must be at least 1")
 	}
 
-	client := gerrit.NewRESTClient(cfg)
+	client := restClient(cfg)
 
 	author, err := resolveAccount(client, mineAuthor)
 	if err != nil {
@@ -252,7 +255,7 @@ func resolveAccount(client *gerrit.RESTClient, who string) (*gerrit.Account, err
 		return client.GetSelf()
 	}
 
-	accounts, err := client.QueryAccounts(url.QueryEscape(who))
+	accounts, err := client.QueryAccounts(who)
 	if err != nil {
 		return nil, err
 	}
@@ -269,7 +272,6 @@ func resolveAccount(client *gerrit.RESTClient, who string) (*gerrit.Account, err
 // crawlChanges pages through the search API until the query is exhausted or the
 // limit is reached. limit <= 0 means every matching change.
 func crawlChanges(client *gerrit.RESTClient, query string, limit, pageSize int) ([]gerrit.Change, error) {
-	encoded := url.QueryEscape(query)
 	var all []gerrit.Change
 
 	for start := 0; ; {
@@ -278,7 +280,7 @@ func crawlChanges(client *gerrit.RESTClient, query string, limit, pageSize int) 
 			n = limit - len(all)
 		}
 
-		page, err := client.ListChangesPage(encoded, n, start)
+		page, err := client.ListChangesPage(query, n, start)
 		if err != nil {
 			return nil, err
 		}

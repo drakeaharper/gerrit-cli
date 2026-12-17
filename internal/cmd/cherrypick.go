@@ -1,12 +1,14 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"regexp"
 	"strings"
 
+	"github.com/drakeaharper/gerrit-cli/internal/apperr"
 	"github.com/drakeaharper/gerrit-cli/internal/config"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
 	"github.com/fatih/color"
@@ -24,7 +26,7 @@ var cherryPickCmd = &cobra.Command{
 	Short:   "Cherry-pick a change",
 	Long:    `Fetch and cherry-pick a change. If patchset is not specified, uses the current patch set.`,
 	Args:    cobra.RangeArgs(1, 2),
-	RunE: runCherryPick,
+	RunE:    runCherryPick,
 }
 
 func init() {
@@ -36,7 +38,7 @@ func runCherryPick(cmd *cobra.Command, args []string) error {
 	changeID := args[0]
 	// Validate change ID
 	if err := utils.ValidateChangeID(changeID); err != nil {
-		return fmt.Errorf("invalid change ID: %w", err)
+		return apperr.Usage("invalid change ID: %v", err)
 	}
 
 	patchset := ""
@@ -44,7 +46,7 @@ func runCherryPick(cmd *cobra.Command, args []string) error {
 		patchset = args[1]
 		// Basic validation for patchset number
 		if patchset != "" && !regexp.MustCompile(`^\d+$`).MatchString(patchset) {
-			return fmt.Errorf("invalid patchset number: %s", patchset)
+			return apperr.Usage("invalid patchset number: %s", patchset)
 		}
 	}
 
@@ -54,7 +56,7 @@ func runCherryPick(cmd *cobra.Command, args []string) error {
 	}
 
 	if err := cfg.Validate(); err != nil {
-		return fmt.Errorf("invalid configuration: %w", err)
+		return apperr.Config("invalid configuration: %v", err)
 	}
 
 	// Check if we're in a git repository
@@ -87,13 +89,10 @@ func runCherryPick(cmd *cobra.Command, args []string) error {
 	}
 
 	// Build the refs path
-	refsPath := fmt.Sprintf("refs/changes/%s/%s/%s",
-		getChangePrefix(changeID),
-		changeID,
-		patchsetNum)
+	refsPath := changeRef(change.ChangeNumber(), patchsetNum)
 
 	// Get git remote URL for the server
-	remoteURL := buildRemoteURL(cfg)
+	remoteURL := buildRemoteURL(cfg, change.Project)
 
 	fmt.Printf("Cherry-picking change %s (patchset %s) from %s...\n",
 		utils.BoldCyan(changeID),
@@ -184,7 +183,8 @@ func gitCherryPick(ref string, noCommit, noVerify bool) error {
 
 func isCherryPickConflict(err error) bool {
 	// Check if the error is due to conflicts
-	if exitError, ok := err.(*exec.ExitError); ok {
+	var exitError *exec.ExitError
+	if errors.As(err, &exitError) {
 		// Git cherry-pick returns exit code 1 for conflicts
 		return exitError.ExitCode() == 1
 	}

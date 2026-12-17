@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/drakeaharper/gerrit-cli/internal/apperr"
 	"github.com/drakeaharper/gerrit-cli/internal/config"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
 	"github.com/fatih/color"
@@ -48,7 +49,7 @@ var treesCmd = &cobra.Command{
 	Use:   "trees",
 	Short: "List all git worktrees",
 	Long:  `List all git worktrees in the current repository.`,
-	RunE: runTrees,
+	RunE:  runTrees,
 }
 
 var treeRebaseCmd = &cobra.Command{
@@ -101,7 +102,7 @@ func runTreeSetup(cmd *cobra.Command, args []string) error {
 
 		validatedPath, err := utils.ValidateAndCleanPath(repoDir, worktreeBasePath)
 		if err != nil {
-			return fmt.Errorf("invalid worktree path: %w", err)
+			return apperr.Usage("invalid worktree path: %v", err)
 		}
 		worktreeBasePath = validatedPath
 	}
@@ -115,13 +116,13 @@ func runTreeSetup(cmd *cobra.Command, args []string) error {
 	if worktreeName != "" {
 		// Custom name mode - create worktree from current HEAD
 		if len(args) > 0 {
-			return fmt.Errorf("cannot specify change-id when using --name flag")
+			return apperr.Usage("cannot specify change-id when using --name flag")
 		}
 
 		// Validate worktree name
 		safeName, err := utils.SanitizeFilename(worktreeName)
 		if err != nil {
-			return fmt.Errorf("invalid worktree name: %w", err)
+			return apperr.Usage("invalid worktree name: %v", err)
 		}
 
 		worktreePath := filepath.Join(worktreeBasePath, safeName)
@@ -161,7 +162,7 @@ func runTreeSetup(cmd *cobra.Command, args []string) error {
 	changeID := args[0]
 	// Validate change ID
 	if err := utils.ValidateChangeID(changeID); err != nil {
-		return fmt.Errorf("invalid change ID: %w", err)
+		return apperr.Usage("invalid change ID: %v", err)
 	}
 
 	patchset := ""
@@ -169,7 +170,7 @@ func runTreeSetup(cmd *cobra.Command, args []string) error {
 		patchset = args[1]
 		// Basic validation for patchset number
 		if patchset != "" && !regexp.MustCompile(`^\d+$`).MatchString(patchset) {
-			return fmt.Errorf("invalid patchset number: %s", patchset)
+			return apperr.Usage("invalid patchset number: %s", patchset)
 		}
 	}
 
@@ -179,7 +180,7 @@ func runTreeSetup(cmd *cobra.Command, args []string) error {
 	}
 
 	if err := cfg.Validate(); err != nil {
-		return fmt.Errorf("invalid configuration: %w", err)
+		return apperr.Config("invalid configuration: %v", err)
 	}
 
 	// Get change details
@@ -209,13 +210,10 @@ func runTreeSetup(cmd *cobra.Command, args []string) error {
 		utils.BoldYellow(patchsetNum))
 
 	// Build the refs path
-	refsPath := fmt.Sprintf("refs/changes/%s/%s/%s",
-		getChangePrefix(changeID),
-		changeID,
-		patchsetNum)
+	refsPath := changeRef(change.ChangeNumber(), patchsetNum)
 
 	// Get git remote URL
-	remoteURL := buildRemoteURL(cfg)
+	remoteURL := buildRemoteURL(cfg, change.Project)
 
 	// Fetch the change first
 	fmt.Print("Fetching change... ")
@@ -327,7 +325,48 @@ func removeWorktree(path string) error {
 	return cmd.Run()
 }
 
+type worktreeView struct {
+	Path     string `json:"path"`
+	Head     string `json:"head,omitempty"`
+	Branch   string `json:"branch,omitempty"`
+	Detached bool   `json:"detached,omitempty"`
+	Bare     bool   `json:"bare,omitempty"`
+}
+
+func parseWorktreePorcelain(out string) []worktreeView {
+	var trees []worktreeView
+	for _, block := range strings.Split(strings.TrimSpace(out), "\n\n") {
+		var w worktreeView
+		for _, line := range strings.Split(block, "\n") {
+			key, val, _ := strings.Cut(line, " ")
+			switch key {
+			case "worktree":
+				w.Path = val
+			case "HEAD":
+				w.Head = val
+			case "branch":
+				w.Branch = strings.TrimPrefix(val, "refs/heads/")
+			case "detached":
+				w.Detached = true
+			case "bare":
+				w.Bare = true
+			}
+		}
+		if w.Path != "" {
+			trees = append(trees, w)
+		}
+	}
+	return trees
+}
+
 func listWorktrees() error {
+	if jsonOutput {
+		out, err := exec.Command("git", "worktree", "list", "--porcelain").Output()
+		if err != nil {
+			return fmt.Errorf("failed to list worktrees: %w", err)
+		}
+		return printJSON(parseWorktreePorcelain(string(out)))
+	}
 	cmd := exec.Command("git", "worktree", "list")
 	output, err := cmd.Output()
 	if err != nil {

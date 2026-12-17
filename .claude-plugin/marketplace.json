@@ -1,0 +1,16 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "gerry",
+  "description": "The gerry Gerrit CLI as a Claude Code plugin",
+  "owner": {
+    "name": "Drake Harper"
+  },
+  "plugins": [
+    {
+      "name": "gerry",
+      "description": "Gerrit code review: gerry skill and MCP server",
+      "source": "./",
+      "category": "development"
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+.nh
+.TH "GERRY" "1" "Jan 2026" "gerry" "User Commands"
+
+.SH NAME
+.PP
+gerry-change - Less common change operations: create, move, delete, inspect
+
+
+.SH SYNOPSIS
+.PP
+\fBgerry change [flags]\fP
+
+
+.SH DESCRIPTION
+.PP
+Less common change operations: create, move, delete, inspect
+
+
+.SH OPTIONS
+.PP
+\fB-h\fP, \fB--help\fP[=false]
+	help for change
+
+
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.PP
+\fB--config\fP=""
+	config file (default $GERRY_CONFIG or ~/.gerry/config.json)
+
+.PP
+\fB--dry-run\fP[=false]
+	print write requests to stderr instead of sending them
+
+.PP
+\fB--json\fP[=false]
+	print machine-readable JSON
+
+.PP
+\fB--no-color\fP[=false]
+	disable colored output (also NO_COLOR)
+
+.PP
+\fB--no-input\fP[=false]
+	never prompt; fail when a value is missing
+
+.PP
+\fB--timeout\fP=1m0s
+	timeout for each Gerrit request
+
+.PP
+\fB-v\fP, \fB--verbose\fP[=false]
+	log requests and debug details to stderr
+
+
+.SH EXAMPLE
+.EX
+  gerry change create --project demo/app --branch main --subject "Spike"
+  gerry change move 12345 release-1.2
+  gerry change included-in 12345
+  gerry change mergeable 12345 --json
+
+.EE
+
+
+.SH SEE ALSO
+.PP
+\fBgerry(1)\fP, \fBgerry-change-actions(1)\fP, \fBgerry-change-check(1)\fP, \fBgerry-change-cherry-pick(1)\fP, \fBgerry-change-commit(1)\fP, \fBgerry-change-create(1)\fP, \fBgerry-change-delete(1)\fP, \fBgerry-change-description(1)\fP, \fBgerry-change-included-in(1)\fP, \fBgerry-change-mergeable(1)\fP, \fBgerry-change-message(1)\fP, \fBgerry-change-move(1)\fP, \fBgerry-change-private(1)\fP, \fBgerry-change-pure-revert(1)\fP, \fBgerry-change-submitted-together(1)\fP

@@ -1,8 +1,7 @@
 package cmd
 
 import (
-	"fmt"
-
+	"github.com/drakeaharper/gerrit-cli/internal/apperr"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
 	"github.com/spf13/cobra"
 )
@@ -31,7 +30,7 @@ func init() {
 func runComment(cmd *cobra.Command, args []string) error {
 	changeID := args[0]
 	if err := utils.ValidateChangeID(changeID); err != nil {
-		return fmt.Errorf("invalid change ID: %w", err)
+		return apperr.Usage("invalid change ID: %v", err)
 	}
 
 	message, err := promptMessage(commentMessage, "Comment message:")
@@ -50,9 +49,7 @@ func runComment(cmd *cobra.Command, args []string) error {
 	}
 
 	if err := client.PostReview(changeID, revision, message); err != nil {
-		return fmt.Errorf("failed to post comment: %w", err)
+		return err
 	}
-
-	fmt.Printf("%s Comment posted on %s\n", utils.Green("✓"), changeID)
-	return nil
+	return done(map[string]any{"change": changeID, "revision": revision, "message": message}, "Comment posted on %s", changeID)
 }

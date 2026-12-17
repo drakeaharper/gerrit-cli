@@ -1,0 +1,72 @@
+.nh
+.TH "GERRY" "1" "Jan 2026" "gerry" "User Commands"
+
+.SH NAME
+.PP
+gerry-comments - View and manage comments on a change
+
+
+.SH SYNOPSIS
+.PP
+\fBgerry comments  [flags]\fP
+
+
+.SH DESCRIPTION
+.PP
+View, reply to, add, resolve, or unresolve comments on a change.
+
+.PP
+Subcommands:
+  reply      Reply to an inline comment thread
+  add        Add a new inline comment on a file
+  resolve    Mark a comment thread as resolved
+  unresolve  Mark a comment thread as unresolved
+  mine       Crawl every comment you left across many changes
+
+.PP
+When called without a subcommand, displays comments on the change.
+
+
+.SH OPTIONS
+.PP
+\fB--all\fP[=false]
+	Show all comments (default: unresolved only)
+
+.PP
+\fB-h\fP, \fB--help\fP[=false]
+	help for comments
+
+
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.PP
+\fB--config\fP=""
+	config file (default $GERRY_CONFIG or ~/.gerry/config.json)
+
+.PP
+\fB--dry-run\fP[=false]
+	print write requests to stderr instead of sending them
+
+.PP
+\fB--json\fP[=false]
+	print machine-readable JSON
+
+.PP
+\fB--no-color\fP[=false]
+	disable colored output (also NO_COLOR)
+
+.PP
+\fB--no-input\fP[=false]
+	never prompt; fail when a value is missing
+
+.PP
+\fB--timeout\fP=1m0s
+	timeout for each Gerrit request
+
+.PP
+\fB-v\fP, \fB--verbose\fP[=false]
+	log requests and debug details to stderr
+
+
+.SH SEE ALSO
+.PP
+\fBgerry(1)\fP, \fBgerry-comments-add(1)\fP, \fBgerry-comments-mine(1)\fP, \fBgerry-comments-reply(1)\fP, \fBgerry-comments-resolve(1)\fP, \fBgerry-comments-unresolve(1)\fP

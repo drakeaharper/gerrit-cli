@@ -1,0 +1,80 @@
+.nh
+.TH "GERRY" "1" "Jan 2026" "gerry" "User Commands"
+
+.SH NAME
+.PP
+gerry-diff - Show a patch set's diff
+
+
+.SH SYNOPSIS
+.PP
+\fBgerry diff  [file...] [flags]\fP
+
+
+.SH DESCRIPTION
+.PP
+Show a patch set's diff as unified text. With no files, shows every file
+the patch set changes. --base compares against an earlier patch set.
+
+
+.SH OPTIONS
+.PP
+\fB--base\fP=""
+	compare against this patch set instead of the parent
+
+.PP
+\fB-U\fP, \fB--context\fP=3
+	lines of context around each change
+
+.PP
+\fB-h\fP, \fB--help\fP[=false]
+	help for diff
+
+.PP
+\fB-p\fP, \fB--patchset\fP="current"
+	patch set number, or current
+
+
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.PP
+\fB--config\fP=""
+	config file (default $GERRY_CONFIG or ~/.gerry/config.json)
+
+.PP
+\fB--dry-run\fP[=false]
+	print write requests to stderr instead of sending them
+
+.PP
+\fB--json\fP[=false]
+	print machine-readable JSON
+
+.PP
+\fB--no-color\fP[=false]
+	disable colored output (also NO_COLOR)
+
+.PP
+\fB--no-input\fP[=false]
+	never prompt; fail when a value is missing
+
+.PP
+\fB--timeout\fP=1m0s
+	timeout for each Gerrit request
+
+.PP
+\fB-v\fP, \fB--verbose\fP[=false]
+	log requests and debug details to stderr
+
+
+.SH EXAMPLE
+.EX
+  gerry diff 12345
+  gerry diff 12345 src/app.ts -U 10
+  gerry diff 12345 -p 3 --base 2
+  gerry diff 12345 src/app.ts --json
+
+.EE
+
+
+.SH SEE ALSO
+.PP
+\fBgerry(1)\fP

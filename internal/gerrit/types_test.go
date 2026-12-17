@@ -91,10 +91,10 @@ func TestChangeMergeableState(t *testing.T) {
 	fa := false
 
 	tests := []struct {
-		name        string
-		change      Change
-		wantKnown   bool
-		wantMerge   bool
+		name      string
+		change    Change
+		wantKnown bool
+		wantMerge bool
 	}{
 		{"nil", Change{}, false, false},
 		{"true", Change{Mergeable: &tr}, true, true},

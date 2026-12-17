@@ -1,0 +1,8 @@
+Build Failed /o\
+
+Summary report
+  https://jenkins.inst-ci.net/job/Canvas/job/demo/12/build-summary-report/
+
+Test failures (1)
+  ✗ Widget spec
+    https://jenkins.inst-ci.net/job/Canvas/job/demo/12/test?L=1

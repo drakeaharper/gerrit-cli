@@ -69,6 +69,8 @@ type SSHPatchSet struct {
 // Change represents a Gerrit change (CL).
 type Change struct {
 	// REST API fields
+	ID              string                  `json:"id,omitempty"`
+	ChangeID        string                  `json:"change_id,omitempty"`
 	Number          int                     `json:"_number,omitempty"`
 	Project         string                  `json:"project"`
 	Branch          string                  `json:"branch"`

@@ -1,0 +1,67 @@
+.nh
+.TH "GERRY" "1" "Jan 2026" "gerry" "User Commands"
+
+.SH NAME
+.PP
+gerry-attention - Show or change who a change is waiting on
+
+
+.SH SYNOPSIS
+.PP
+\fBgerry attention  [flags]\fP
+
+
+.SH DESCRIPTION
+.PP
+With only a change, lists its attention set: the people Gerrit thinks
+need to act next.
+
+
+.SH OPTIONS
+.PP
+\fB-h\fP, \fB--help\fP[=false]
+	help for attention
+
+
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.PP
+\fB--config\fP=""
+	config file (default $GERRY_CONFIG or ~/.gerry/config.json)
+
+.PP
+\fB--dry-run\fP[=false]
+	print write requests to stderr instead of sending them
+
+.PP
+\fB--json\fP[=false]
+	print machine-readable JSON
+
+.PP
+\fB--no-color\fP[=false]
+	disable colored output (also NO_COLOR)
+
+.PP
+\fB--no-input\fP[=false]
+	never prompt; fail when a value is missing
+
+.PP
+\fB--timeout\fP=1m0s
+	timeout for each Gerrit request
+
+.PP
+\fB-v\fP, \fB--verbose\fP[=false]
+	log requests and debug details to stderr
+
+
+.SH EXAMPLE
+.EX
+  gerry attention 12345
+  gerry attention add 12345 alice --reason "Please take a look"
+  gerry attention remove 12345 self
+
+.EE
+
+
+.SH SEE ALSO
+.PP
+\fBgerry(1)\fP, \fBgerry-attention-add(1)\fP, \fBgerry-attention-remove(1)\fP

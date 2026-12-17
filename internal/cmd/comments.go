@@ -1,11 +1,11 @@
 package cmd
 
 import (
-	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
 
+	"github.com/drakeaharper/gerrit-cli/internal/apperr"
 	"github.com/drakeaharper/gerrit-cli/internal/config"
 	"github.com/drakeaharper/gerrit-cli/internal/gerrit"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
@@ -44,12 +44,11 @@ func init() {
 
 func runComments(cmd *cobra.Command, args []string) error {
 	if len(args) != 1 {
-		cmd.Help()
-		return nil
+		return cmd.Help()
 	}
 	changeID := args[0]
 	if err := utils.ValidateChangeID(changeID); err != nil {
-		return fmt.Errorf("invalid change ID: %w", err)
+		return apperr.Usage("invalid change ID: %v", err)
 	}
 
 	cfg, err := config.Load()
@@ -58,7 +57,7 @@ func runComments(cmd *cobra.Command, args []string) error {
 	}
 
 	if err := cfg.Validate(); err != nil {
-		return fmt.Errorf("invalid configuration: %w", err)
+		return apperr.Config("invalid configuration: %v", err)
 	}
 
 	utils.Debugf("Fetching comments for change %s", changeID)
@@ -68,6 +67,9 @@ func runComments(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
+	if jsonOutput {
+		return printJSON(toThreadViews(threads))
+	}
 	if len(threads) == 0 {
 		if showAll {
 			fmt.Println("No comments found on this change.")
@@ -83,61 +85,31 @@ func runComments(cmd *cobra.Command, args []string) error {
 
 // Comment is the display-layer representation of a comment, normalized across API sources.
 type Comment struct {
-	ID       string
-	PatchSet int
-	File     string
-	Line     int
-	Author   string
-	// AuthorEmail and AuthorID identify the author for filtering. Both are
-	// empty/zero on the SSH path, which only reports a display name.
+	ID          string
+	PatchSet    int
+	File        string
+	Line        int
+	Author      string
 	AuthorEmail string
 	AuthorID    int
 	Message     string
 	Updated     string
 	Unresolved  bool
-	InReplyTo   string
+	// RawUnresolved is the comment's own flag; Unresolved becomes the thread's.
+	RawUnresolved bool
+	InReplyTo     string
+	// ThreadIndex numbers threads over all of them, resolved or not, so an
+	// index means the same thread in every view and in --thread.
+	ThreadIndex int
 }
 
 func getCommentsREST(cfg *config.Config, changeID string) ([]Comment, error) {
-	client := gerrit.NewRESTClient(cfg)
-	commentsData, err := client.GetChangeComments(changeID)
+	commentsData, err := restClient(cfg).GetChangeComments(changeID)
 	if err != nil {
 		return nil, err
 	}
 
 	return parseRESTComments(commentsData), nil
-}
-
-func getCommentsSSH(cfg *config.Config, changeID string) ([]Comment, error) {
-	client := gerrit.NewSSHClient(cfg)
-
-	output, err := client.GetChangeDetails(changeID)
-	if err != nil {
-		return nil, err
-	}
-
-	// Parse the JSON output — SSH returns untyped data for comments
-	lines := strings.Split(strings.TrimSpace(output), "\n")
-
-	for _, line := range lines {
-		if strings.TrimSpace(line) == "" {
-			continue
-		}
-
-		var changeData map[string]interface{}
-		if err := json.Unmarshal([]byte(line), &changeData); err != nil {
-			utils.Debugf("Failed to parse line: %s", line)
-			continue
-		}
-
-		if _, hasType := changeData["type"]; hasType {
-			continue
-		}
-
-		return parseSSHComments(changeData), nil
-	}
-
-	return nil, nil
 }
 
 func parseRESTComments(commentsData map[string][]gerrit.CommentInfo) []Comment {
@@ -146,17 +118,18 @@ func parseRESTComments(commentsData map[string][]gerrit.CommentInfo) []Comment {
 	for filename, fileComments := range commentsData {
 		for _, ci := range fileComments {
 			comments = append(comments, Comment{
-				ID:          ci.ID,
-				PatchSet:    ci.PatchSet,
-				File:        filename,
-				Line:        ci.Line,
-				Author:      ci.Author.DisplayName(),
-				AuthorEmail: ci.Author.Email,
-				AuthorID:    ci.Author.AccountID,
-				Message:     ci.Message,
-				Updated:     ci.Updated,
-				Unresolved:  ci.Unresolved,
-				InReplyTo:   ci.InReplyTo,
+				ID:            ci.ID,
+				PatchSet:      ci.PatchSet,
+				File:          filename,
+				Line:          ci.Line,
+				Author:        ci.Author.DisplayName(),
+				AuthorEmail:   ci.Author.Email,
+				AuthorID:      ci.Author.AccountID,
+				Message:       ci.Message,
+				Updated:       ci.Updated,
+				Unresolved:    ci.Unresolved,
+				RawUnresolved: ci.Unresolved,
+				InReplyTo:     ci.InReplyTo,
 			})
 		}
 	}
@@ -164,55 +137,11 @@ func parseRESTComments(commentsData map[string][]gerrit.CommentInfo) []Comment {
 	return comments
 }
 
-func parseSSHComments(changeData map[string]interface{}) []Comment {
-	var comments []Comment
-
-	if commentsSection, ok := changeData["comments"].([]interface{}); ok {
-		for _, commentData := range commentsSection {
-			if comment, ok := commentData.(map[string]interface{}); ok {
-				c := Comment{
-					Message: getSSHStringValue(comment, "message"),
-					Updated: getSSHStringValue(comment, "timestamp"),
-					File:    getSSHStringValue(comment, "file"),
-				}
-
-				if line, ok := comment["line"].(float64); ok {
-					c.Line = int(line)
-				}
-
-				if reviewer, ok := comment["reviewer"].(map[string]interface{}); ok {
-					c.Author = getAuthorName(reviewer)
-				}
-
-				comments = append(comments, c)
-			}
-		}
-	}
-
-	return comments
-}
-
-// getSSHStringValue reads a string from a raw SSH JSON map.
-func getSSHStringValue(data map[string]interface{}, key string) string {
-	if val, ok := data[key]; ok {
-		if s, ok := val.(string); ok {
-			return s
-		}
-		return fmt.Sprintf("%v", val)
-	}
-	return ""
-}
-
 // getOrderedThreads fetches comments and returns ordered, filtered threads.
 func getOrderedThreads(cfg *config.Config, changeID string, includeResolved bool) ([][]Comment, error) {
 	comments, err := getCommentsREST(cfg, changeID)
 	if err != nil {
-		utils.Warnf("REST API failed: %v", err)
-		utils.Info("Falling back to SSH...")
-		comments, err = getCommentsSSH(cfg, changeID)
-		if err != nil {
-			return nil, fmt.Errorf("failed to get comments: %w", err)
-		}
+		return nil, err
 	}
 
 	if len(comments) == 0 {
@@ -221,6 +150,17 @@ func getOrderedThreads(cfg *config.Config, changeID string, includeResolved bool
 
 	threads := buildCommentThreads(comments)
 	threads = markThreadResolution(threads)
+	sort.SliceStable(threads, func(i, j int) bool {
+		if threads[i][0].File != threads[j][0].File {
+			return threads[i][0].File < threads[j][0].File
+		}
+		return threads[i][0].Line < threads[j][0].Line
+	})
+	for i := range threads {
+		for j := range threads[i] {
+			threads[i][j].ThreadIndex = i + 1
+		}
+	}
 
 	if !includeResolved {
 		var filtered [][]Comment
@@ -232,13 +172,6 @@ func getOrderedThreads(cfg *config.Config, changeID string, includeResolved bool
 		threads = filtered
 	}
 
-	sort.Slice(threads, func(i, j int) bool {
-		if threads[i][0].File != threads[j][0].File {
-			return threads[i][0].File < threads[j][0].File
-		}
-		return threads[i][0].Line < threads[j][0].Line
-	})
-
 	return threads, nil
 }
 
@@ -248,12 +181,12 @@ func displayThreads(threads [][]Comment) {
 		thread []Comment
 	}
 	fileThreads := make(map[string][]indexedThread)
-	for i, thread := range threads {
+	for _, thread := range threads {
 		if len(thread) == 0 {
 			continue
 		}
 		fileName := thread[0].File
-		fileThreads[fileName] = append(fileThreads[fileName], indexedThread{index: i + 1, thread: thread})
+		fileThreads[fileName] = append(fileThreads[fileName], indexedThread{index: thread[0].ThreadIndex, thread: thread})
 	}
 
 	fileNames := make([]string, 0, len(fileThreads))

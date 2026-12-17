@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/drakeaharper/gerrit-cli/internal/apperr"
 	"github.com/drakeaharper/gerrit-cli/internal/config"
 	"github.com/drakeaharper/gerrit-cli/internal/gerrit"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
@@ -24,7 +25,7 @@ var fetchCmd = &cobra.Command{
 	Short: "Fetch a change",
 	Long:  `Fetch a change and checkout to FETCH_HEAD. If patchset is not specified, fetches the current patch set.`,
 	Args:  cobra.RangeArgs(1, 2),
-	RunE: runFetch,
+	RunE:  runFetch,
 }
 
 func init() {
@@ -36,7 +37,7 @@ func runFetch(cmd *cobra.Command, args []string) error {
 	changeID := args[0]
 	// Validate change ID
 	if err := utils.ValidateChangeID(changeID); err != nil {
-		return fmt.Errorf("invalid change ID: %w", err)
+		return apperr.Usage("invalid change ID: %v", err)
 	}
 
 	patchset := ""
@@ -44,7 +45,7 @@ func runFetch(cmd *cobra.Command, args []string) error {
 		patchset = args[1]
 		// Basic validation for patchset number
 		if patchset != "" && !regexp.MustCompile(`^\d+$`).MatchString(patchset) {
-			return fmt.Errorf("invalid patchset number: %s", patchset)
+			return apperr.Usage("invalid patchset number: %s", patchset)
 		}
 	}
 
@@ -54,7 +55,7 @@ func runFetch(cmd *cobra.Command, args []string) error {
 	}
 
 	if err := cfg.Validate(); err != nil {
-		return fmt.Errorf("invalid configuration: %w", err)
+		return apperr.Config("invalid configuration: %v", err)
 	}
 
 	// Check if we're in a git repository
@@ -80,15 +81,12 @@ func runFetch(cmd *cobra.Command, args []string) error {
 	}
 
 	// Build the refs path
-	refsPath := fmt.Sprintf("refs/changes/%s/%s/%s",
-		getChangePrefix(changeID),
-		changeID,
-		patchsetNum)
+	refsPath := changeRef(change.ChangeNumber(), patchsetNum)
 
 	utils.Debugf("Fetching from refs: %s", refsPath)
 
 	// Get git remote URL for the server
-	remoteURL := buildRemoteURL(cfg)
+	remoteURL := buildRemoteURL(cfg, change.Project)
 
 	fmt.Printf("Fetching change %s (patchset %s) from %s...\n",
 		utils.BoldCyan(changeID),
@@ -128,18 +126,7 @@ func runFetch(cmd *cobra.Command, args []string) error {
 }
 
 func getChangeForFetch(cfg *config.Config, changeID string) (*gerrit.Change, error) {
-	client := gerrit.NewRESTClient(cfg)
-	change, err := client.GetChange(changeID)
-	if err != nil {
-		utils.Debugf("REST API failed: %v", err)
-		sshClient := gerrit.NewSSHClient(cfg)
-		output, err := sshClient.ExecuteCommandArgs("query", "--format=JSON", "--current-patch-set", changeID)
-		if err != nil {
-			return nil, err
-		}
-		return parseSSHChangeDetail(output)
-	}
-	return change, nil
+	return restClient(cfg).GetChange(changeID)
 }
 
 func getCurrentPatchsetNumber(change *gerrit.Change) string {
@@ -149,20 +136,26 @@ func getCurrentPatchsetNumber(change *gerrit.Change) string {
 	return ""
 }
 
-func getChangePrefix(changeID string) string {
-	// Gerrit uses the last two digits of the change number for the prefix
-	if len(changeID) >= 2 {
-		return changeID[len(changeID)-2:]
-	}
-	return "00"
+// changeRef is the ref Gerrit keeps a patch set under, such as
+// refs/changes/05/12305/2.
+func changeRef(number int, patchSet string) string {
+	return fmt.Sprintf("refs/changes/%02d/%d/%s", number%100, number, patchSet)
 }
 
-func buildRemoteURL(cfg *config.Config) string {
-	// Prefer SSH for git operations (more reliable with SSH keys)
-	if cfg.Project != "" {
-		return fmt.Sprintf("ssh://%s@%s:%d/%s", cfg.User, cfg.Server, cfg.Port, cfg.Project)
+// buildRemoteURL points git at the change's own project over SSH.
+func buildRemoteURL(cfg *config.Config, project string) string {
+	if project == "" {
+		project = cfg.Project
 	}
-	return fmt.Sprintf("ssh://%s@%s:%d", cfg.User, cfg.Server, cfg.Port)
+	port := cfg.Port
+	if port == 0 {
+		port = config.DefaultSSHPort
+	}
+	base := fmt.Sprintf("ssh://%s@%s:%d", cfg.User, cfg.Host(), port)
+	if project == "" {
+		return base
+	}
+	return base + "/" + project
 }
 
 func isGitRepository() bool {

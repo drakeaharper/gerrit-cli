@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/drakeaharper/gerrit-cli/internal/config"
+	"github.com/drakeaharper/gerrit-cli/internal/apperr"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
 	"github.com/spf13/cobra"
 )
@@ -23,10 +23,11 @@ The query is passed through to Gerrit unchanged, so any Gerrit search
 operator is supported.
 
 Examples:
-  gerry search "owner:ashafovaloff@instructure.com status:open i18next migrate label:Verified+1"
-  gerry search "project:canvas-lms status:merged"
-  gerry search 'message:"fix flaky" status:open'`,
-	Args: cobra.MinimumNArgs(1),
+  gerry search "owner:pat@example.com status:open i18next migrate label:Verified+1"
+  gerry search "project:demo/app status:merged"
+  gerry search 'message:"fix flaky" status:open'
+  gerry search --saved mine-ui is:wip`,
+	Args: cobra.ArbitraryArgs,
 	RunE: runSearch,
 }
 
@@ -36,29 +37,29 @@ func init() {
 }
 
 func runSearch(cmd *cobra.Command, args []string) error {
-	cfg, err := config.Load()
+	cfg, err := loadConfig()
 	if err != nil {
-		return fmt.Errorf("failed to load configuration: %w", err)
-	}
-
-	if err := cfg.Validate(); err != nil {
-		return fmt.Errorf("invalid configuration: %w", err)
+		return err
 	}
 
 	query := strings.Join(args, " ")
+	if name, _ := cmd.Flags().GetString("saved"); name != "" {
+		if query, err = savedQuery(cfg, name, args); err != nil {
+			return err
+		}
+	} else if query == "" {
+		return apperr.Usage("give a query, or --saved NAME")
+	}
 	utils.Debugf("Query: %s", query)
 
-	// Try REST API first, fall back to SSH if needed
 	changes, err := listChangesREST(cfg, query, searchLimit)
 	if err != nil {
-		utils.Warnf("REST API failed: %v", err)
-		utils.Info("Falling back to SSH...")
-		changes, err = listChangesSSH(cfg, query, searchLimit)
-		if err != nil {
-			return fmt.Errorf("failed to search changes: %w", err)
-		}
+		return err
 	}
 
+	if jsonOutput {
+		return printChanges(cfg, changes, nil)
+	}
 	if len(changes) == 0 {
 		fmt.Println("No changes found.")
 		return nil

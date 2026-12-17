@@ -1,0 +1,75 @@
+.nh
+.TH "GERRY" "1" "Jan 2026" "gerry" "User Commands"
+
+.SH NAME
+.PP
+gerry-update - Update gerry from its source checkout
+
+
+.SH SYNOPSIS
+.PP
+\fBgerry update [flags]\fP
+
+
+.SH DESCRIPTION
+.PP
+Pull the gerry source checkout you are in, rebuild it, and install the new
+binary where gerry is installed now.
+
+.PP
+It refuses to run outside a gerry checkout, to pull over uncommitted
+changes, and to replace a file at the install path that is not gerry.
+--dry-run shows what it would do.
+
+
+.SH OPTIONS
+.PP
+\fB-h\fP, \fB--help\fP[=false]
+	help for update
+
+.PP
+\fB--skip-pull\fP[=false]
+	rebuild the checkout as it is, without git pull
+
+
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.PP
+\fB--config\fP=""
+	config file (default $GERRY_CONFIG or ~/.gerry/config.json)
+
+.PP
+\fB--dry-run\fP[=false]
+	print write requests to stderr instead of sending them
+
+.PP
+\fB--json\fP[=false]
+	print machine-readable JSON
+
+.PP
+\fB--no-color\fP[=false]
+	disable colored output (also NO_COLOR)
+
+.PP
+\fB--no-input\fP[=false]
+	never prompt; fail when a value is missing
+
+.PP
+\fB--timeout\fP=1m0s
+	timeout for each Gerrit request
+
+.PP
+\fB-v\fP, \fB--verbose\fP[=false]
+	log requests and debug details to stderr
+
+
+.SH EXAMPLE
+.EX
+  cd ~/code/gerrit-cli && gerry update
+  gerry update --skip-pull --dry-run
+
+.EE
+
+
+.SH SEE ALSO
+.PP
+\fBgerry(1)\fP

@@ -1,14 +1,17 @@
 package cmd
 
 import (
+	"context"
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
 	"net/url"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
+	"github.com/drakeaharper/gerrit-cli/internal/apperr"
 	"github.com/drakeaharper/gerrit-cli/internal/config"
 	"github.com/drakeaharper/gerrit-cli/internal/gerrit"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
@@ -39,7 +42,7 @@ Examples:
   gerry analyze --start-date 2025-01-01 --end-date 2025-12-31
 
   # Analyze a specific repository
-  gerry analyze --repo canvas-lms --start-date 2025-01-01
+  gerry analyze --repo demo/app --start-date 2025-01-01
 
   # Save output to a file
   gerry analyze --start-date 2025-01-01 --output analysis.md
@@ -48,17 +51,14 @@ Examples:
   gerry analyze --start-date 2025-01-01 --format json --output changes.json
 
   # Analyze last 30 days in a specific repo
-  gerry analyze --repo canvas-lms --start-date 2025-11-10 --end-date 2025-12-10
+  gerry analyze --repo demo/app --start-date 2025-11-10 --end-date 2025-12-10
 `,
 	RunE: runAnalyze,
 }
 
 func init() {
-	now := time.Now()
-	startOfYear := time.Date(now.Year(), 1, 1, 0, 0, 0, 0, now.Location())
-
-	analyzeCmd.Flags().StringVarP(&analyzeStartDate, "start-date", "s", startOfYear.Format("2006-01-02"), "Start date (YYYY-MM-DD)")
-	analyzeCmd.Flags().StringVarP(&analyzeEndDate, "end-date", "e", now.Format("2006-01-02"), "End date (YYYY-MM-DD)")
+	analyzeCmd.Flags().StringVarP(&analyzeStartDate, "start-date", "s", "", "Start date (YYYY-MM-DD; default January 1 of this year)")
+	analyzeCmd.Flags().StringVarP(&analyzeEndDate, "end-date", "e", "", "End date (YYYY-MM-DD; default today)")
 	analyzeCmd.Flags().StringVarP(&analyzeRepo, "repo", "r", "", "Filter by specific repository (project)")
 	analyzeCmd.Flags().StringVarP(&analyzeFormat, "format", "f", "markdown", "Output format: markdown, json, csv")
 	analyzeCmd.Flags().StringVarP(&analyzeOutput, "output", "o", "", "Output file (default: stdout)")
@@ -68,11 +68,11 @@ func init() {
 }
 
 type AnalysisData struct {
-	StartDate    string         `json:"start_date"`
-	EndDate      string         `json:"end_date"`
-	Repository   string         `json:"repository,omitempty"`
-	GeneratedAt  string         `json:"generated_at"`
-	TotalChanges int            `json:"total_changes"`
+	StartDate    string          `json:"start_date"`
+	EndDate      string          `json:"end_date"`
+	Repository   string          `json:"repository,omitempty"`
+	GeneratedAt  string          `json:"generated_at"`
+	TotalChanges int             `json:"total_changes"`
 	Changes      []gerrit.Change `json:"changes"`
 }
 
@@ -83,14 +83,21 @@ func runAnalyze(cmd *cobra.Command, args []string) error {
 	}
 
 	if err := cfg.Validate(); err != nil {
-		return fmt.Errorf("invalid configuration: %w", err)
+		return apperr.Config("invalid configuration: %v", err)
 	}
 
+	now := utils.Now()
+	if analyzeStartDate == "" {
+		analyzeStartDate = time.Date(now.Year(), 1, 1, 0, 0, 0, 0, now.Location()).Format("2006-01-02")
+	}
+	if analyzeEndDate == "" {
+		analyzeEndDate = now.Format("2006-01-02")
+	}
 	if _, err := time.Parse("2006-01-02", analyzeStartDate); err != nil {
-		return fmt.Errorf("invalid start date format (use YYYY-MM-DD): %w", err)
+		return apperr.Usage("invalid start date format (use YYYY-MM-DD): %v", err)
 	}
 	if _, err := time.Parse("2006-01-02", analyzeEndDate); err != nil {
-		return fmt.Errorf("invalid end date format (use YYYY-MM-DD): %w", err)
+		return apperr.Usage("invalid end date format (use YYYY-MM-DD): %v", err)
 	}
 
 	utils.Infof("Analyzing changes from %s to %s", analyzeStartDate, analyzeEndDate)
@@ -100,10 +107,14 @@ func runAnalyze(cmd *cobra.Command, args []string) error {
 		utils.Info("Analyzing all repositories")
 	}
 
-	timeout := time.Duration(analyzeTimeout) * time.Second
-	utils.Debugf("Using timeout: %v", timeout)
-	client := gerrit.NewRESTClientWithTimeout(cfg, timeout)
-	changes, err := fetchAllChangesWithPagination(client)
+	client, err := newClient(cfg)
+	if err != nil {
+		return err
+	}
+	if !cmd.Flags().Changed("timeout") || timeout == 0 {
+		client.Timeout = time.Duration(analyzeTimeout) * time.Second
+	}
+	changes, err := fetchAllChangesWithPagination(cmd.Context(), client)
 	if err != nil {
 		return fmt.Errorf("failed to fetch changes: %w", err)
 	}
@@ -113,7 +124,7 @@ func runAnalyze(cmd *cobra.Command, args []string) error {
 		return nil
 	}
 
-	fmt.Printf("%s Fetched %d total changes\n", color.GreenString("✓"), len(changes))
+	fmt.Fprintf(stderr, "%s Fetched %d total changes\n", color.GreenString("✓"), len(changes))
 
 	analysisData := AnalysisData{
 		StartDate:    analyzeStartDate,
@@ -124,6 +135,9 @@ func runAnalyze(cmd *cobra.Command, args []string) error {
 		Changes:      changes,
 	}
 
+	if jsonOutput {
+		analyzeFormat = "json"
+	}
 	var output string
 	switch strings.ToLower(analyzeFormat) {
 	case "markdown", "md":
@@ -147,88 +161,41 @@ func runAnalyze(cmd *cobra.Command, args []string) error {
 	return nil
 }
 
-func fetchAllChangesWithPagination(client *gerrit.RESTClient) ([]gerrit.Change, error) {
-	var queryParts []string
-	queryParts = append(queryParts, "status:merged")
-	queryParts = append(queryParts, fmt.Sprintf("after:%s", analyzeStartDate))
-	queryParts = append(queryParts, fmt.Sprintf("before:%s", analyzeEndDate))
-
+func fetchAllChangesWithPagination(ctx context.Context, client *gerrit.Client) ([]gerrit.Change, error) {
+	queryParts := []string{"status:merged", "after:" + analyzeStartDate, "before:" + analyzeEndDate}
 	if analyzeRepo != "" {
-		queryParts = append(queryParts, fmt.Sprintf("project:%s", analyzeRepo))
+		queryParts = append(queryParts, "project:"+analyzeRepo)
 	}
-
 	query := strings.Join(queryParts, " ")
 	utils.Debugf("Query: %s", query)
 
-	var allChanges []gerrit.Change
-	start := 0
-
-	for start < analyzeMaxLimit {
-		encodedQuery := url.QueryEscape(query)
-		path := fmt.Sprintf("changes/?q=%s&n=%d&start=%d&o=DETAILED_ACCOUNTS&o=DETAILED_LABELS&o=MESSAGES",
-			encodedQuery, analyzePageSize, start)
-
-		utils.Debugf("Fetching page at offset %d (total so far: %d)", start, len(allChanges))
-
-		if start > 0 {
-			fmt.Printf("\rFetching changes... %d so far", len(allChanges))
-		} else {
-			fmt.Printf("Fetching changes...")
+	fmt.Fprint(stderr, "Fetching changes...")
+	changes, err := gerrit.Paginate(analyzePageSize, analyzeMaxLimit, func(start, n int) ([]gerrit.Change, bool, error) {
+		q := url.Values{"q": {query}, "n": {strconv.Itoa(n)}, "S": {strconv.Itoa(start)}, "o": {"DETAILED_ACCOUNTS", "DETAILED_LABELS", "MESSAGES"}}
+		var page []gerrit.Change
+		if err := client.Get(ctx, "changes/", q, &page); err != nil {
+			return nil, false, err
 		}
-
-		resp, err := client.Get(path)
-		if err != nil {
-			fmt.Println()
-			return nil, err
-		}
-
-		var pageChanges []gerrit.Change
-		if err := json.Unmarshal(resp, &pageChanges); err != nil {
-			fmt.Println()
-			return nil, fmt.Errorf("failed to parse changes: %w", err)
-		}
-
-		if len(pageChanges) == 0 {
-			utils.Debugf("No more results found")
-			break
-		}
-
-		utils.Debugf("Fetched %d changes in this page", len(pageChanges))
-		allChanges = append(allChanges, pageChanges...)
-
-		if len(pageChanges) < analyzePageSize {
-			utils.Debugf("Received partial page (%d < %d), no more results", len(pageChanges), analyzePageSize)
-			break
-		}
-
-		lastChange := pageChanges[len(pageChanges)-1]
-		if !lastChange.MoreChanges {
-			utils.Debugf("No _more_changes indicator, pagination complete")
-			break
-		}
-
-		start += len(pageChanges)
-	}
-
-	if len(allChanges) > 0 {
-		fmt.Printf("\rFetching changes... %d total\n", len(allChanges))
-	}
-
-	return allChanges, nil
+		fmt.Fprintf(stderr, "\rFetching changes... %d so far", start+len(page))
+		more := len(page) > 0 && page[len(page)-1].MoreChanges
+		return page, more, nil
+	})
+	fmt.Fprintln(stderr)
+	return changes, err
 }
 
 func generateMarkdownReport(data AnalysisData) string {
 	var sb strings.Builder
 
 	sb.WriteString("# Gerrit Change Analysis\n\n")
-	sb.WriteString(fmt.Sprintf("**Analysis Period:** %s to %s\n", data.StartDate, data.EndDate))
+	fmt.Fprintf(&sb, "**Analysis Period:** %s to %s\n", data.StartDate, data.EndDate)
 	if data.Repository != "" {
-		sb.WriteString(fmt.Sprintf("**Repository:** %s\n", data.Repository))
+		fmt.Fprintf(&sb, "**Repository:** %s\n", data.Repository)
 	} else {
 		sb.WriteString("**Repository:** All repositories\n")
 	}
-	sb.WriteString(fmt.Sprintf("**Generated:** %s\n", time.Now().Format("2006-01-02 15:04:05")))
-	sb.WriteString(fmt.Sprintf("**Total Changes:** %d\n\n", data.TotalChanges))
+	fmt.Fprintf(&sb, "**Generated:** %s\n", time.Now().Format("2006-01-02 15:04:05"))
+	fmt.Fprintf(&sb, "**Total Changes:** %d\n\n", data.TotalChanges)
 
 	if data.Repository == "" {
 		sb.WriteString("## Changes by Repository\n\n")
@@ -236,7 +203,7 @@ func generateMarkdownReport(data AnalysisData) string {
 		sb.WriteString("| Repository | Change Count |\n")
 		sb.WriteString("|------------|-------------|\n")
 		for _, stat := range repoStats {
-			sb.WriteString(fmt.Sprintf("| %s | %d |\n", stat.Name, stat.Count))
+			fmt.Fprintf(&sb, "| %s | %d |\n", stat.Name, stat.Count)
 		}
 		sb.WriteString("\n")
 	}
@@ -246,7 +213,7 @@ func generateMarkdownReport(data AnalysisData) string {
 	sb.WriteString("| Author | Change Count | Repositories |\n")
 	sb.WriteString("|--------|--------------|-------------|\n")
 	for _, stat := range authorStats {
-		sb.WriteString(fmt.Sprintf("| %s | %d | %d |\n", stat.Name, stat.Count, stat.RepoCount))
+		fmt.Fprintf(&sb, "| %s | %d | %d |\n", stat.Name, stat.Count, stat.RepoCount)
 	}
 	sb.WriteString("\n")
 
@@ -256,7 +223,7 @@ func generateMarkdownReport(data AnalysisData) string {
 	sb.WriteString("| Month | Change Count |\n")
 	sb.WriteString("|-------|-------------|\n")
 	for _, stat := range timelineStats {
-		sb.WriteString(fmt.Sprintf("| %s | %d |\n", stat.Name, stat.Count))
+		fmt.Fprintf(&sb, "| %s | %d |\n", stat.Name, stat.Count)
 	}
 	sb.WriteString("\n")
 
@@ -267,7 +234,7 @@ func generateMarkdownReport(data AnalysisData) string {
 		if i >= 20 {
 			break
 		}
-		sb.WriteString(fmt.Sprintf("| %d | %s | %d | %d |\n", i+1, stat.Name, stat.Count, stat.RepoCount))
+		fmt.Fprintf(&sb, "| %d | %s | %d | %d |\n", i+1, stat.Name, stat.Count, stat.RepoCount)
 	}
 	sb.WriteString("\n")
 
@@ -306,10 +273,10 @@ func generateCSVReport(data AnalysisData) string {
 	var sb strings.Builder
 	w := csv.NewWriter(&sb)
 
-	w.Write([]string{"change_number", "project", "subject", "owner_name", "owner_email", "status", "created", "updated", "submitted"})
+	_ = w.Write([]string{"change_number", "project", "subject", "owner_name", "owner_email", "status", "created", "updated", "submitted"})
 
 	for _, change := range data.Changes {
-		w.Write([]string{
+		_ = w.Write([]string{
 			change.ChangeNumberStr(),
 			change.Project,
 			change.Subject,

@@ -1,0 +1,31 @@
+Change: 1001
+Subject: Add widget dashboard
+Status: NEW
+Project: demo/app
+Branch: main
+Topic: widgets
+Owner: Pat Example
+Patch Set: 3
+Created: 2 days ago
+Updated: 23 hours ago
+
+Review Labels:
+  Code-Review: +1 by Sam Reviewer, 0 by Lee Tester
+  Verified: -1 by CI Bot
+
+Reviewers:
+  • Sam Reviewer
+
+CC:
+  • Lee Tester
+
+Description:
+--------------------------------------------------
+  Add widget dashboard
+  
+  Change-Id: I1111111111111111111111111111111111111111
+  
+
+Changed Files:
+  + src/new.ts (+5 -0)
+  ~ src/widget.ts (+10 -2)

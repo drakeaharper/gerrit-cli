@@ -1,0 +1,108 @@
+.nh
+.TH "GERRY" "1" "Jan 2026" "gerry" "User Commands"
+
+.SH NAME
+.PP
+gerry-analyze - Analyze merged changes across repositories
+
+
+.SH SYNOPSIS
+.PP
+\fBgerry analyze [flags]\fP
+
+
+.SH DESCRIPTION
+.PP
+Analyze merged changes across all repositories or a specific repository within a date range.
+This command fetches all merged changes and generates statistics about contributions,
+repositories, and timelines. Supports pagination for large result sets.
+
+.PP
+Examples:
+  # Analyze all repositories for the current year
+  gerry analyze --start-date 2025-01-01 --end-date 2025-12-31
+
+.PP
+# Analyze a specific repository
+  gerry analyze --repo demo/app --start-date 2025-01-01
+
+.PP
+# Save output to a file
+  gerry analyze --start-date 2025-01-01 --output analysis.md
+
+.PP
+# Get JSON output
+  gerry analyze --start-date 2025-01-01 --format json --output changes.json
+
+.PP
+# Analyze last 30 days in a specific repo
+  gerry analyze --repo demo/app --start-date 2025-11-10 --end-date 2025-12-10
+
+
+.SH OPTIONS
+.PP
+\fB-e\fP, \fB--end-date\fP=""
+	End date (YYYY-MM-DD; default today)
+
+.PP
+\fB-f\fP, \fB--format\fP="markdown"
+	Output format: markdown, json, csv
+
+.PP
+\fB-h\fP, \fB--help\fP[=false]
+	help for analyze
+
+.PP
+\fB--max-changes\fP=10000
+	Maximum total changes to fetch (safety limit)
+
+.PP
+\fB-o\fP, \fB--output\fP=""
+	Output file (default: stdout)
+
+.PP
+\fB--page-size\fP=500
+	Number of results per page
+
+.PP
+\fB-r\fP, \fB--repo\fP=""
+	Filter by specific repository (project)
+
+.PP
+\fB-s\fP, \fB--start-date\fP=""
+	Start date (YYYY-MM-DD; default January 1 of this year)
+
+.PP
+\fB--timeout\fP=300
+	Request timeout in seconds (default: 300)
+
+
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.PP
+\fB--config\fP=""
+	config file (default $GERRY_CONFIG or ~/.gerry/config.json)
+
+.PP
+\fB--dry-run\fP[=false]
+	print write requests to stderr instead of sending them
+
+.PP
+\fB--json\fP[=false]
+	print machine-readable JSON
+
+.PP
+\fB--no-color\fP[=false]
+	disable colored output (also NO_COLOR)
+
+.PP
+\fB--no-input\fP[=false]
+	never prompt; fail when a value is missing
+
+.PP
+\fB-v\fP, \fB--verbose\fP[=false]
+	log requests and debug details to stderr
+
+
+.SH SEE ALSO
+.PP
+\fBgerry(1)\fP

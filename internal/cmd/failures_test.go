@@ -108,6 +108,7 @@ func TestFindMostRecentFailure(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := findMostRecentFailure(tt.messages)
+			tt.want.Found = tt.want.SummaryLink != ""
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("findMostRecentFailure() = %+v, want %+v", got, tt.want)
 			}

@@ -1,0 +1,152 @@
+.nh
+.TH "GERRY" "1" "Jan 2026" "gerry" "User Commands"
+
+.SH NAME
+.PP
+gerry-comments-mine - Crawl every comment you left across many changes
+
+
+.SH SYNOPSIS
+.PP
+\fBgerry comments mine [flags]\fP
+
+
+.SH DESCRIPTION
+.PP
+Collect the comments one person left across every change matching a query.
+
+.PP
+Gerrit has no "all comments by user" endpoint, so this walks the search API for
+matching changes and pulls each change's comments, keeping only the ones by the
+target author. Comments are grouped into their reply threads, so a reply from
+the change owner is available as context with --thread.
+
+.PP
+By default it collects your own comments on every change you have commented on.
+Narrow it with --owner, --project, --since, or --query.
+
+.PP
+Examples:
+  # Everything you have ever said, newest change first
+  gerry comments mine
+
+.PP
+# Your review comments on one author's changes, as JSON for further analysis
+  gerry comments mine --owner pat@example.com --format json -o review-log.json
+
+.PP
+# Include the replies you got, so each thread reads as a conversation
+  gerry comments mine --owner pat@example.com --thread
+
+.PP
+# Only what is still unresolved, this quarter, in one repo
+  gerry comments mine --unresolved --since 2026-04-01 --project demo/app
+
+.PP
+# Someone else's review comments, as a markdown digest
+  gerry comments mine --author pat@example.com --format markdown
+
+
+.SH OPTIONS
+.PP
+\fB--author\fP="self"
+	Whose comments to collect (email, username, or 'self')
+
+.PP
+\fB--concurrency\fP=8
+	Number of changes to fetch in parallel
+
+.PP
+\fB-f\fP, \fB--format\fP="text"
+	Output format: text, json, markdown
+
+.PP
+\fB-h\fP, \fB--help\fP[=false]
+	help for mine
+
+.PP
+\fB-n\fP, \fB--limit\fP=0
+	Maximum changes to crawl (0 = all matching)
+
+.PP
+\fB--no-messages\fP[=false]
+	Skip change-level messages (inline comments only)
+
+.PP
+\fB-o\fP, \fB--output\fP=""
+	Write output to a file instead of stdout
+
+.PP
+\fB--owner\fP=""
+	Only changes owned by this account (email, username, or 'self')
+
+.PP
+\fB--page-size\fP=100
+	Changes per search API page
+
+.PP
+\fB--project\fP=""
+	Only changes in this project
+
+.PP
+\fB-q\fP, \fB--query\fP=""
+	Extra raw Gerrit query terms to AND in
+
+.PP
+\fB--raw-messages\fP[=false]
+	Keep Gerrit's auto-generated change messages ("Patch Set 1: (5 comments)")
+
+.PP
+\fB--since\fP=""
+	Only changes updated on or after this date (YYYY-MM-DD)
+
+.PP
+\fB--status\fP=""
+	Only changes with this status (open, merged, abandoned)
+
+.PP
+\fB--thread\fP[=false]
+	Include other people's comments in each matched thread
+
+.PP
+\fB--unresolved\fP[=false]
+	Only threads that are still unresolved
+
+.PP
+\fB--until\fP=""
+	Only changes updated before this date (YYYY-MM-DD)
+
+
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.PP
+\fB--config\fP=""
+	config file (default $GERRY_CONFIG or ~/.gerry/config.json)
+
+.PP
+\fB--dry-run\fP[=false]
+	print write requests to stderr instead of sending them
+
+.PP
+\fB--json\fP[=false]
+	print machine-readable JSON
+
+.PP
+\fB--no-color\fP[=false]
+	disable colored output (also NO_COLOR)
+
+.PP
+\fB--no-input\fP[=false]
+	never prompt; fail when a value is missing
+
+.PP
+\fB--timeout\fP=1m0s
+	timeout for each Gerrit request
+
+.PP
+\fB-v\fP, \fB--verbose\fP[=false]
+	log requests and debug details to stderr
+
+
+.SH SEE ALSO
+.PP
+\fBgerry-comments(1)\fP

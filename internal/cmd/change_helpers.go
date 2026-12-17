@@ -1,7 +1,6 @@
 package cmd
 
 import (
-	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -165,17 +164,7 @@ func reviewRulesFromConfig(cfg *config.Config) reviewRules {
 // or carries a blocking negative vote, per rules. Mergeability is only
 // considered when Gerrit reported it; an unknown state does not disqualify.
 func isReviewable(change gerrit.Change, rules reviewRules) bool {
-	if rules.blockMergeConflict {
-		if known, mergeable := change.MergeableState(); known && !mergeable {
-			return false
-		}
-	}
-	for label, threshold := range rules.blockingLabels {
-		if hasVote, min := getLabelMinScore(change, label); hasVote && min <= threshold {
-			return false
-		}
-	}
-	return true
+	return len(blockReasons(change, rules)) == 0
 }
 
 // partitionReviewable splits changes into reviewable and not-reviewable buckets,
@@ -252,67 +241,6 @@ func getAuthorName(author map[string]interface{}) string {
 		return email
 	}
 	return "unknown"
-}
-
-// parseSSHChanges parses Gerrit SSH query JSON-lines output into a slice of changes.
-func parseSSHChanges(output string) []gerrit.Change {
-	lines := strings.Split(strings.TrimSpace(output), "\n")
-	var changes []gerrit.Change
-
-	for _, line := range lines {
-		if strings.TrimSpace(line) == "" {
-			continue
-		}
-
-		// Peek to skip the stats line
-		var raw map[string]interface{}
-		if err := json.Unmarshal([]byte(line), &raw); err != nil {
-			utils.Debugf("Failed to parse line: %s", line)
-			continue
-		}
-		if _, hasType := raw["type"]; hasType {
-			continue
-		}
-
-		var change gerrit.Change
-		if err := json.Unmarshal([]byte(line), &change); err != nil {
-			utils.Debugf("Failed to parse change: %s", line)
-			continue
-		}
-
-		changes = append(changes, change)
-	}
-
-	return changes
-}
-
-// parseSSHChangeDetail parses a single change from SSH JSON-lines output.
-func parseSSHChangeDetail(output string) (*gerrit.Change, error) {
-	lines := strings.Split(strings.TrimSpace(output), "\n")
-
-	for _, line := range lines {
-		if strings.TrimSpace(line) == "" {
-			continue
-		}
-
-		var raw map[string]interface{}
-		if err := json.Unmarshal([]byte(line), &raw); err != nil {
-			utils.Debugf("Failed to parse line: %s", line)
-			continue
-		}
-		if _, hasType := raw["type"]; hasType {
-			continue
-		}
-
-		var change gerrit.Change
-		if err := json.Unmarshal([]byte(line), &change); err != nil {
-			continue
-		}
-
-		return &change, nil
-	}
-
-	return nil, fmt.Errorf("no valid change data found")
 }
 
 // displayDetailedChanges renders a detailed multi-line view of changes.

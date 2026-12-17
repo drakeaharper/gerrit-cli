@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/drakeaharper/gerrit-cli/internal/apperr"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
 	"github.com/spf13/cobra"
 )
@@ -16,11 +17,6 @@ var (
 	voteLint     int
 	votePR       int
 	voteVerified int
-	voteCRSet    bool
-	voteQASet    bool
-	voteLintSet  bool
-	votePRSet    bool
-	voteVerSet   bool
 	voteLabels   []string
 	voteMessage  string
 )
@@ -56,7 +52,7 @@ func init() {
 func runVote(cmd *cobra.Command, args []string) error {
 	changeID := args[0]
 	if err := utils.ValidateChangeID(changeID); err != nil {
-		return fmt.Errorf("invalid change ID: %w", err)
+		return apperr.Usage("invalid change ID: %v", err)
 	}
 
 	labels := map[string]int{}
@@ -75,25 +71,12 @@ func runVote(cmd *cobra.Command, args []string) error {
 	if cmd.Flags().Changed("verified") {
 		labels["Verified"] = voteVerified
 	}
-	for _, raw := range voteLabels {
-		name, val, ok := strings.Cut(raw, "=")
-		if !ok {
-			return fmt.Errorf("invalid --label value %q (expected NAME=VALUE)", raw)
-		}
-		name = strings.TrimSpace(name)
-		val = strings.TrimSpace(val)
-		if name == "" {
-			return fmt.Errorf("invalid --label value %q (empty name)", raw)
-		}
-		n, err := strconv.Atoi(strings.TrimPrefix(val, "+"))
-		if err != nil {
-			return fmt.Errorf("invalid --label value %q: %w", raw, err)
-		}
-		labels[name] = n
+	if err := parseLabels(voteLabels, labels); err != nil {
+		return err
 	}
 
 	if len(labels) == 0 && voteMessage == "" {
-		return fmt.Errorf("provide a vote flag (--cr, --qa, --pr, --lint, --verified, or -l NAME=VALUE) or a message (-m)")
+		return apperr.Usage("provide a vote flag (--cr, --qa, --pr, --lint, --verified, or -l NAME=VALUE) or a message (-m)")
 	}
 
 	_, client, err := loadConfigAndClient()
@@ -110,14 +93,13 @@ func runVote(cmd *cobra.Command, args []string) error {
 	// label, so it doesn't read as (or clobber) a vote.
 	if len(labels) == 0 {
 		if err := client.PostReview(changeID, revision, voteMessage); err != nil {
-			return fmt.Errorf("failed to post comment: %w", err)
+			return err
 		}
-		fmt.Printf("%s Comment posted on %s\n", utils.Green("✓"), changeID)
-		return nil
+		return done(map[string]any{"change": changeID, "revision": revision, "message": voteMessage}, "Comment posted on %s", changeID)
 	}
 
 	if err := client.PostVote(changeID, revision, voteMessage, labels); err != nil {
-		return fmt.Errorf("failed to post vote: %w", err)
+		return err
 	}
 
 	names := make([]string, 0, len(labels))
@@ -129,8 +111,7 @@ func runVote(cmd *cobra.Command, args []string) error {
 	for _, name := range names {
 		parts = append(parts, fmt.Sprintf("%s%s", name, formatVote(labels[name])))
 	}
-	fmt.Printf("%s Voted on %s: %s\n", utils.Green("✓"), changeID, strings.Join(parts, ", "))
-	return nil
+	return done(map[string]any{"change": changeID, "revision": revision, "labels": labels, "message": voteMessage}, "Voted on %s: %s", changeID, strings.Join(parts, ", "))
 }
 
 func formatVote(v int) string {
@@ -138,4 +119,21 @@ func formatVote(v int) string {
 		return fmt.Sprintf("+%d", v)
 	}
 	return strconv.Itoa(v)
+}
+
+// parseLabels reads NAME=VALUE pairs into labels.
+func parseLabels(raw []string, labels map[string]int) error {
+	for _, r := range raw {
+		name, val, ok := strings.Cut(r, "=")
+		name = strings.TrimSpace(name)
+		if !ok || name == "" {
+			return apperr.Usage("invalid --label value %q (expected NAME=VALUE)", r)
+		}
+		n, err := strconv.Atoi(strings.TrimPrefix(strings.TrimSpace(val), "+"))
+		if err != nil {
+			return apperr.Usage("invalid --label value %q: %v", r, err)
+		}
+		labels[name] = n
+	}
+	return nil
 }

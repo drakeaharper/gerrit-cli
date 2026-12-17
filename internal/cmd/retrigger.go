@@ -3,8 +3,8 @@ package cmd
 import (
 	"fmt"
 
+	"github.com/drakeaharper/gerrit-cli/internal/apperr"
 	"github.com/drakeaharper/gerrit-cli/internal/config"
-	"github.com/drakeaharper/gerrit-cli/internal/gerrit"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
 	"github.com/spf13/cobra"
 )
@@ -14,7 +14,7 @@ var retriggerCmd = &cobra.Command{
 	Short: "Retrigger Canvas LMS build for a change",
 	Long:  `Posts a comment with __TRIGGER_CANVAS_LMS__ to retrigger the build pipeline.`,
 	Args:  cobra.ExactArgs(1),
-	RunE: runRetrigger,
+	RunE:  runRetrigger,
 }
 
 func runRetrigger(cmd *cobra.Command, args []string) error {
@@ -22,7 +22,7 @@ func runRetrigger(cmd *cobra.Command, args []string) error {
 
 	// Validate change ID
 	if err := utils.ValidateChangeID(changeID); err != nil {
-		return fmt.Errorf("invalid change ID: %w", err)
+		return apperr.Usage("invalid change ID: %v", err)
 	}
 
 	cfg, err := config.Load()
@@ -31,18 +31,16 @@ func runRetrigger(cmd *cobra.Command, args []string) error {
 	}
 
 	if err := cfg.Validate(); err != nil {
-		return fmt.Errorf("invalid configuration: %w", err)
+		return apperr.Config("invalid configuration: %v", err)
 	}
 
 	utils.Debugf("Retriggering build for change %s", changeID)
 
-	client := gerrit.NewRESTClient(cfg)
+	client := restClient(cfg)
 
 	// Post the trigger comment
 	if err := client.PostReview(changeID, "current", "__TRIGGER_CANVAS_LMS__"); err != nil {
-		return fmt.Errorf("failed to post retrigger comment: %w", err)
+		return err
 	}
-
-	utils.Info("Build retrigger comment posted successfully")
-	return nil
+	return done(map[string]string{"change": changeID}, "Build retrigger requested on %s", changeID)
 }

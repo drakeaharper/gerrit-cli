@@ -1,0 +1,73 @@
+.nh
+.TH "GERRY" "1" "Jan 2026" "gerry" "User Commands"
+
+.SH NAME
+.PP
+gerry-tag-create - Create a tag
+
+
+.SH SYNOPSIS
+.PP
+\fBgerry tag create   [flags]\fP
+
+
+.SH DESCRIPTION
+.PP
+Create a tag
+
+
+.SH OPTIONS
+.PP
+\fB-h\fP, \fB--help\fP[=false]
+	help for create
+
+.PP
+\fB-m\fP, \fB--message\fP=""
+	annotation message (makes an annotated tag)
+
+.PP
+\fB--revision\fP=""
+	commit or ref to start from (default the project's HEAD)
+
+
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.PP
+\fB--config\fP=""
+	config file (default $GERRY_CONFIG or ~/.gerry/config.json)
+
+.PP
+\fB--dry-run\fP[=false]
+	print write requests to stderr instead of sending them
+
+.PP
+\fB--json\fP[=false]
+	print machine-readable JSON
+
+.PP
+\fB--no-color\fP[=false]
+	disable colored output (also NO_COLOR)
+
+.PP
+\fB--no-input\fP[=false]
+	never prompt; fail when a value is missing
+
+.PP
+\fB--timeout\fP=1m0s
+	timeout for each Gerrit request
+
+.PP
+\fB-v\fP, \fB--verbose\fP[=false]
+	log requests and debug details to stderr
+
+
+.SH EXAMPLE
+.EX
+  gerry tag create demo/app release-1 --revision main
+  gerry tag create demo/app v1.0 --revision main -m "First release"
+
+.EE
+
+
+.SH SEE ALSO
+.PP
+\fBgerry-tag(1)\fP

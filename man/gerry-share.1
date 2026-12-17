@@ -1,0 +1,71 @@
+.nh
+.TH "GERRY" "1" "Jan 2026" "gerry" "User Commands"
+
+.SH NAME
+.PP
+gerry-share - Add reviewers or CCs to a change
+
+
+.SH SYNOPSIS
+.PP
+\fBgerry share  [flags]\fP
+
+
+.SH DESCRIPTION
+.PP
+Add reviewers or CCs to a Gerrit change.
+
+.PP
+Examples:
+  gerry share 12345 -r john.doe
+  gerry share 12345 --cc demo-team
+  gerry share 12345 -r alice -r bob --cc my-team
+
+
+.SH OPTIONS
+.PP
+\fB--cc\fP=[]
+	Add CC (can be user or group, repeatable)
+
+.PP
+\fB-h\fP, \fB--help\fP[=false]
+	help for share
+
+.PP
+\fB-r\fP, \fB--reviewer\fP=[]
+	Add reviewer (can be user or group, repeatable)
+
+
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.PP
+\fB--config\fP=""
+	config file (default $GERRY_CONFIG or ~/.gerry/config.json)
+
+.PP
+\fB--dry-run\fP[=false]
+	print write requests to stderr instead of sending them
+
+.PP
+\fB--json\fP[=false]
+	print machine-readable JSON
+
+.PP
+\fB--no-color\fP[=false]
+	disable colored output (also NO_COLOR)
+
+.PP
+\fB--no-input\fP[=false]
+	never prompt; fail when a value is missing
+
+.PP
+\fB--timeout\fP=1m0s
+	timeout for each Gerrit request
+
+.PP
+\fB-v\fP, \fB--verbose\fP[=false]
+	log requests and debug details to stderr
+
+
+.SH SEE ALSO
+.PP
+\fBgerry(1)\fP

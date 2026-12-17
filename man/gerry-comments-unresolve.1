@@ -1,0 +1,70 @@
+.nh
+.TH "GERRY" "1" "Jan 2026" "gerry" "User Commands"
+
+.SH NAME
+.PP
+gerry-comments-unresolve - Mark a comment thread as unresolved
+
+
+.SH SYNOPSIS
+.PP
+\fBgerry comments unresolve  [flags]\fP
+
+
+.SH DESCRIPTION
+.PP
+Mark a resolved comment thread as unresolved.
+
+.PP
+Examples:
+  gerry comments unresolve 12345 -t 1
+  gerry comments unresolve 12345   # interactive picker
+
+
+.SH OPTIONS
+.PP
+\fB-h\fP, \fB--help\fP[=false]
+	help for unresolve
+
+.PP
+\fB-m\fP, \fB--message\fP=""
+	Optional message
+
+.PP
+\fB-t\fP, \fB--thread\fP=0
+	Thread index (from gerry comments output)
+
+
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.PP
+\fB--config\fP=""
+	config file (default $GERRY_CONFIG or ~/.gerry/config.json)
+
+.PP
+\fB--dry-run\fP[=false]
+	print write requests to stderr instead of sending them
+
+.PP
+\fB--json\fP[=false]
+	print machine-readable JSON
+
+.PP
+\fB--no-color\fP[=false]
+	disable colored output (also NO_COLOR)
+
+.PP
+\fB--no-input\fP[=false]
+	never prompt; fail when a value is missing
+
+.PP
+\fB--timeout\fP=1m0s
+	timeout for each Gerrit request
+
+.PP
+\fB-v\fP, \fB--verbose\fP[=false]
+	log requests and debug details to stderr
+
+
+.SH SEE ALSO
+.PP
+\fBgerry-comments(1)\fP

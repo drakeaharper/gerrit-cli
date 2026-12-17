@@ -1,0 +1,77 @@
+.nh
+.TH "GERRY" "1" "Jan 2026" "gerry" "User Commands"
+
+.SH NAME
+.PP
+gerry-rebase - Rebase a change onto a new base
+
+
+.SH SYNOPSIS
+.PP
+\fBgerry rebase  [flags]\fP
+
+
+.SH DESCRIPTION
+.PP
+Rebase a Gerrit change using the server-side rebase API.
+
+.PP
+By default, rebases the change onto the target branch's HEAD.
+Use --base to specify a different base commit or change.
+
+.PP
+Examples:
+  gerry rebase 12345
+  gerry rebase 12345 --base main
+  gerry rebase 12345 --base abc123def
+  gerry rebase 12345 --base 67890~2
+  gerry rebase 12345 --allow-conflicts
+
+
+.SH OPTIONS
+.PP
+\fB--allow-conflicts\fP[=false]
+	Allow rebasing with conflicts (creates conflict markers)
+
+.PP
+\fB-b\fP, \fB--base\fP=""
+	Base to rebase onto (commit SHA, branch, or change~patchset)
+
+.PP
+\fB-h\fP, \fB--help\fP[=false]
+	help for rebase
+
+
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.PP
+\fB--config\fP=""
+	config file (default $GERRY_CONFIG or ~/.gerry/config.json)
+
+.PP
+\fB--dry-run\fP[=false]
+	print write requests to stderr instead of sending them
+
+.PP
+\fB--json\fP[=false]
+	print machine-readable JSON
+
+.PP
+\fB--no-color\fP[=false]
+	disable colored output (also NO_COLOR)
+
+.PP
+\fB--no-input\fP[=false]
+	never prompt; fail when a value is missing
+
+.PP
+\fB--timeout\fP=1m0s
+	timeout for each Gerrit request
+
+.PP
+\fB-v\fP, \fB--verbose\fP[=false]
+	log requests and debug details to stderr
+
+
+.SH SEE ALSO
+.PP
+\fBgerry(1)\fP

@@ -1,189 +1,203 @@
 package cmd
 
 import (
+	"bufio"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 
+	"github.com/drakeaharper/gerrit-cli/internal/apperr"
 	"github.com/drakeaharper/gerrit-cli/internal/utils"
-	"github.com/fatih/color"
 	"github.com/spf13/cobra"
 )
 
-var (
-	skipPull bool
-)
+const modulePath = "github.com/drakeaharper/gerrit-cli"
+
+var skipPull bool
 
 var updateCmd = &cobra.Command{
 	Use:   "update",
-	Short: "Update gerry to the latest version",
-	Long: `Update gerry to the latest version by pulling from git and rebuilding.
-This command must be run from within the gerry source directory.`,
+	Short: "Update gerry from its source checkout",
+	Long: `Pull the gerry source checkout you are in, rebuild it, and install the new
+binary where gerry is installed now.
+
+It refuses to run outside a gerry checkout, to pull over uncommitted
+changes, and to replace a file at the install path that is not gerry.
+--dry-run shows what it would do.`,
+	Example: `  cd ~/code/gerrit-cli && gerry update
+  gerry update --skip-pull --dry-run`,
+	Args: cobra.NoArgs,
 	RunE: runUpdate,
 }
 
 func init() {
-	updateCmd.Flags().BoolVar(&skipPull, "skip-pull", false, "Skip git pull and just rebuild")
+	updateCmd.Flags().BoolVar(&skipPull, "skip-pull", false, "rebuild the checkout as it is, without git pull")
 }
 
-func runUpdate(cmd *cobra.Command, args []string) error {
-	fmt.Println(color.YellowString("Updating gerry..."))
-
-	// Check if we're in a git repository
-	if !isGitRepo() {
-		return fmt.Errorf("not in a git repository. Please run this command from the gerry source directory")
-	}
-
-	// Check if Makefile exists
-	if !fileExists("Makefile") {
-		return fmt.Errorf("Makefile not found. Please run this command from the gerry source directory")
-	}
-
-	if !skipPull {
-		// Pull latest changes
-		fmt.Print("Pulling latest changes... ")
-		if err := runCommand("git", "pull"); err != nil {
-			fmt.Println(color.RedString("FAILED"))
-			return fmt.Errorf("failed to pull changes: %w", err)
-		}
-		fmt.Println(color.GreenString("SUCCESS"))
-	}
-
-	// Clean and rebuild
-	fmt.Print("Cleaning previous build... ")
-	if err := runCommand("make", "clean"); err != nil {
-		fmt.Println(color.RedString("FAILED"))
-		return fmt.Errorf("failed to clean: %w", err)
-	}
-	fmt.Println(color.GreenString("SUCCESS"))
-
-	fmt.Print("Building gerry... ")
-	if err := runCommand("make", "build"); err != nil {
-		fmt.Println(color.RedString("FAILED"))
-		return fmt.Errorf("failed to build: %w", err)
-	}
-	fmt.Println(color.GreenString("SUCCESS"))
-
-	// Install the new binary
-	fmt.Print("Installing gerry... ")
-	if err := installBinary(); err != nil {
-		fmt.Println(color.RedString("FAILED"))
-		return fmt.Errorf("failed to install: %w", err)
-	}
-	fmt.Println(color.GreenString("SUCCESS"))
-
-	// Clear shell hash cache to ensure we get the new binary
-	fmt.Print("Clearing shell cache... ")
-	if err := runCommandQuiet("hash", "-r"); err != nil {
-		// hash -r might not exist on all shells, so don't fail
-		utils.Debugf("Failed to clear hash cache: %v", err)
-	}
-	fmt.Println(color.GreenString("SUCCESS"))
-
-	// Simple verification - just check if the binary exists and is executable
-	fmt.Print("Verifying installation... ")
-
-	installPath, err := getInstallPath()
+// checkGerryCheckout confirms dir is a git checkout of this module.
+func checkGerryCheckout(dir string) error {
+	f, err := os.Open(filepath.Join(dir, "go.mod"))
 	if err != nil {
-		fmt.Println(color.YellowString("WARNING"))
-		fmt.Printf("Could not determine install path: %v\n", err)
-	} else if _, err := os.Stat(installPath); err != nil {
-		fmt.Println(color.YellowString("WARNING"))
-		fmt.Printf("Binary not found at %s\n", installPath)
-	} else {
-		fmt.Println(color.GreenString("SUCCESS"))
-		fmt.Printf("Binary installed at: %s\n", installPath)
+		return apperr.Usage("no go.mod here; run 'gerry update' from the gerry source checkout")
 	}
+	defer func() { _ = f.Close() }()
+	sc := bufio.NewScanner(f)
+	for sc.Scan() {
+		if mod, ok := strings.CutPrefix(strings.TrimSpace(sc.Text()), "module "); ok {
+			if strings.TrimSpace(mod) != modulePath {
+				return apperr.Usage("this checkout is %s, not gerry (%s)", mod, modulePath)
+			}
+			if _, err := os.Stat(filepath.Join(dir, ".git")); err != nil {
+				return apperr.Usage("%s is not a git checkout", dir)
+			}
+			return nil
+		}
+	}
+	return apperr.Usage("go.mod has no module line")
+}
 
-	fmt.Printf("\n%s gerry has been updated successfully!\n", color.GreenString("✓"))
+// checkReplaceable refuses to overwrite a file that does not answer like
+// gerry, so a typo in PATH cannot clobber another program.
+func checkReplaceable(path string) error {
+	if _, err := os.Stat(path); os.IsNotExist(err) {
+		return nil
+	}
+	out, err := exec.Command(path, "version").Output()
+	if err != nil || !strings.HasPrefix(string(out), "gerry version") {
+		return apperr.New(apperr.KindConflict, "%s exists and is not gerry; move it away or install by hand", path)
+	}
 	return nil
 }
 
-func isGitRepo() bool {
-	_, err := os.Stat(".git")
-	return err == nil
+// installAtomic copies src next to dst and renames it into place. Writing
+// over a running Mach-O in place breaks its code signature on macOS.
+func installAtomic(src, dst string) error {
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = in.Close() }()
+	tmp := dst + ".new"
+	out, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o755)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(out, in); err != nil {
+		_ = out.Close()
+		return err
+	}
+	if err := out.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp, dst)
 }
 
-func fileExists(filename string) bool {
-	_, err := os.Stat(filename)
-	return err == nil
+func binaryVersion(path string) string {
+	out, err := exec.Command(path, "version").Output()
+	if err != nil {
+		return "unknown"
+	}
+	return strings.TrimSpace(strings.TrimPrefix(string(out), "gerry version "))
 }
 
-func runCommand(name string, args ...string) error {
-	cmd := exec.Command(name, args...)
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	return cmd.Run()
-}
-
-func installBinary() error {
-	binaryPath := "./bin/gerry"
-
-	// Determine install location
-	var installPath string
-
-	// Check if user has write access to /usr/local/bin
-	if isWritable("/usr/local/bin") {
-		installPath = "/usr/local/bin/gerry"
-	} else {
-		// Fall back to user's bin directory
-		homeDir, err := os.UserHomeDir()
+func runUpdate(cmd *cobra.Command, args []string) error {
+	dir, err := os.Getwd()
+	if err != nil {
+		return err
+	}
+	if err := checkGerryCheckout(dir); err != nil {
+		return err
+	}
+	if !skipPull {
+		status, err := exec.Command("git", "status", "--porcelain").Output()
 		if err != nil {
-			return fmt.Errorf("failed to get home directory: %w", err)
+			return apperr.Wrap(apperr.KindOther, err, "git status")
 		}
-
-		userBin := filepath.Join(homeDir, "bin")
-		if err := os.MkdirAll(userBin, 0755); err != nil {
-			return fmt.Errorf("failed to create ~/bin directory: %w", err)
+		if len(strings.TrimSpace(string(status))) > 0 {
+			return apperr.New(apperr.KindConflict, "the checkout has uncommitted changes; commit or stash them, or pass --skip-pull to build it as it is")
 		}
-
-		installPath = filepath.Join(userBin, "gerry")
-
-		// Warn user about PATH
-		fmt.Printf("\n%s Installing to ~/bin/gerry. Make sure ~/bin is in your PATH.\n", color.YellowString("⚠"))
-		fmt.Println("Add this to your shell profile if needed:")
-		fmt.Printf("  %s\n", utils.Cyan("export PATH=\"$HOME/bin:$PATH\""))
 	}
-
-	// Copy binary
+	target, err := getInstallPath()
+	if err != nil {
+		return err
+	}
+	if err := checkReplaceable(target); err != nil {
+		return err
+	}
+	built := filepath.Join(dir, "bin", "gerry")
 	if runtime.GOOS == "windows" {
-		installPath += ".exe"
-		binaryPath += ".exe"
+		built += ".exe"
 	}
 
-	// Use cp command for copying
-	return runCommandQuiet("cp", binaryPath, installPath)
+	if dryRun {
+		steps := []string{}
+		if !skipPull {
+			steps = append(steps, "git pull --ff-only")
+		}
+		steps = append(steps, "make build", "install "+built+" to "+target)
+		return done(map[string]any{"steps": steps, "target": target}, "would run: %s", strings.Join(steps, "; "))
+	}
+
+	old := binaryVersion(target)
+	if !skipPull {
+		if err := runStep("git", "pull", "--ff-only"); err != nil {
+			return apperr.Wrap(apperr.KindOther, err, "git pull")
+		}
+	}
+	if err := runStep("make", "build"); err != nil {
+		return apperr.Wrap(apperr.KindOther, err, "build")
+	}
+	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		return err
+	}
+	if err := installAtomic(built, target); err != nil {
+		return apperr.Wrap(apperr.KindOther, err, "install to %s", target)
+	}
+	if !strings.HasPrefix(target, "/usr/local/bin") && !onPath(filepath.Dir(target)) {
+		fmt.Fprintf(stderr, "%s %s is not on your PATH\n", utils.Yellow("note:"), filepath.Dir(target))
+	}
+	return done(map[string]string{"from": old, "to": binaryVersion(target), "path": target},
+		"Updated gerry %s -> %s at %s", old, binaryVersion(target), target)
 }
 
-func runCommandQuiet(name string, args ...string) error {
-	cmd := exec.Command(name, args...)
-	return cmd.Run()
+func runStep(name string, args ...string) error {
+	fmt.Fprintf(stderr, "%s %s\n", name, strings.Join(args, " "))
+	c := exec.Command(name, args...)
+	c.Stdout, c.Stderr = stderr, stderr
+	return c.Run()
+}
+
+func onPath(dir string) bool {
+	for _, p := range filepath.SplitList(os.Getenv("PATH")) {
+		if filepath.Clean(p) == filepath.Clean(dir) {
+			return true
+		}
+	}
+	return false
 }
 
 func isWritable(path string) bool {
-	// Try to create a temporary file
 	testFile := filepath.Join(path, ".gerry-test")
 	file, err := os.Create(testFile)
 	if err != nil {
 		return false
 	}
-	file.Close()
-	os.Remove(testFile)
+	_ = file.Close()
+	_ = os.Remove(testFile)
 	return true
 }
 
 func getInstallPath() (string, error) {
-	// Determine where gerry was installed
 	if isWritable("/usr/local/bin") {
 		return "/usr/local/bin/gerry", nil
 	}
-
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
 	}
-
 	return filepath.Join(homeDir, "bin", "gerry"), nil
 }

@@ -1,0 +1,85 @@
+.nh
+.TH "GERRY" "1" "Jan 2026" "gerry" "User Commands"
+
+.SH NAME
+.PP
+gerry-watch - Wait until a change is verified, merged, submittable, or changes at all
+
+
+.SH SYNOPSIS
+.PP
+\fBgerry watch  [flags]\fP
+
+
+.SH DESCRIPTION
+.PP
+Poll a change until a condition holds, printing a line each time its state
+changes. Exits 0 when the condition is met, 7 if the change is abandoned (or
+merged while waiting for something else), and 9 after --max-wait.
+
+.PP
+verified     a Verified vote (any value) on the current patch set
+  merged       the change is merged
+  submittable  Gerrit says it can be submitted
+  change       anything about it changes (new patch set, vote, message)
+
+
+.SH OPTIONS
+.PP
+\fB-h\fP, \fB--help\fP[=false]
+	help for watch
+
+.PP
+\fB--interval\fP=30s
+	time between checks
+
+.PP
+\fB--max-wait\fP=1h0m0s
+	give up after this long (0 waits forever)
+
+.PP
+\fB--until\fP="verified"
+	condition: verified, merged, submittable, change
+
+
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.PP
+\fB--config\fP=""
+	config file (default $GERRY_CONFIG or ~/.gerry/config.json)
+
+.PP
+\fB--dry-run\fP[=false]
+	print write requests to stderr instead of sending them
+
+.PP
+\fB--json\fP[=false]
+	print machine-readable JSON
+
+.PP
+\fB--no-color\fP[=false]
+	disable colored output (also NO_COLOR)
+
+.PP
+\fB--no-input\fP[=false]
+	never prompt; fail when a value is missing
+
+.PP
+\fB--timeout\fP=1m0s
+	timeout for each Gerrit request
+
+.PP
+\fB-v\fP, \fB--verbose\fP[=false]
+	log requests and debug details to stderr
+
+
+.SH EXAMPLE
+.EX
+  gerry watch 12345 --until verified && gerry failures 12345
+  gerry watch 12345 --until merged --interval 2m --max-wait 2h
+
+.EE
+
+
+.SH SEE ALSO
+.PP
+\fBgerry(1)\fP

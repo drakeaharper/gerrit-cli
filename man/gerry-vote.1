@@ -1,0 +1,97 @@
+.nh
+.TH "GERRY" "1" "Jan 2026" "gerry" "User Commands"
+
+.SH NAME
+.PP
+gerry-vote - Vote on review labels for a change
+
+
+.SH SYNOPSIS
+.PP
+\fBgerry vote  [flags]\fP
+
+
+.SH DESCRIPTION
+.PP
+Post label votes (Code-Review, QA-Review, Product-Review, Lint-Review, Verified)
+on a Gerrit change. Use shortcut flags for common labels or -l NAME=VALUE for any label.
+
+.PP
+With only -m and no label flags, posts a message-only change comment (no vote).
+
+.PP
+Examples:
+  gerry vote 12345 --cr +2
+  gerry vote 12345 --cr +1 --qa +1 -m "LGTM"
+  gerry vote 12345 --pr +1 --verified +1
+  gerry vote 12345 -l Code-Review=+2 -l QA-Review=+1
+  gerry vote 12345 -m "responded to feedback"   # message only, no vote
+
+
+.SH OPTIONS
+.PP
+\fB--cr\fP=0
+	Code-Review vote (-2..+2)
+
+.PP
+\fB-h\fP, \fB--help\fP[=false]
+	help for vote
+
+.PP
+\fB-l\fP, \fB--label\fP=[]
+	Arbitrary label vote NAME=VALUE (repeatable)
+
+.PP
+\fB--lint\fP=0
+	Lint-Review vote
+
+.PP
+\fB-m\fP, \fB--message\fP=""
+	Optional message to attach
+
+.PP
+\fB--pr\fP=0
+	Product-Review vote
+
+.PP
+\fB--qa\fP=0
+	QA-Review vote
+
+.PP
+\fB--verified\fP=0
+	Verified vote
+
+
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.PP
+\fB--config\fP=""
+	config file (default $GERRY_CONFIG or ~/.gerry/config.json)
+
+.PP
+\fB--dry-run\fP[=false]
+	print write requests to stderr instead of sending them
+
+.PP
+\fB--json\fP[=false]
+	print machine-readable JSON
+
+.PP
+\fB--no-color\fP[=false]
+	disable colored output (also NO_COLOR)
+
+.PP
+\fB--no-input\fP[=false]
+	never prompt; fail when a value is missing
+
+.PP
+\fB--timeout\fP=1m0s
+	timeout for each Gerrit request
+
+.PP
+\fB-v\fP, \fB--verbose\fP[=false]
+	log requests and debug details to stderr
+
+
+.SH SEE ALSO
+.PP
+\fBgerry(1)\fP

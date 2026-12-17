@@ -1,0 +1,82 @@
+.nh
+.TH "GERRY" "1" "Jan 2026" "gerry" "User Commands"
+
+.SH NAME
+.PP
+gerry-change-cherry-pick - Cherry-pick a patch set onto another branch, on the server
+
+
+.SH SYNOPSIS
+.PP
+\fBgerry change cherry-pick   [flags]\fP
+
+
+.SH DESCRIPTION
+.PP
+Create a new change on another branch from a patch set, without a local
+checkout. For a local cherry-pick use 'gerry cherry'.
+
+
+.SH OPTIONS
+.PP
+\fB--allow-conflicts\fP[=false]
+	create the change even with conflicts
+
+.PP
+\fB-h\fP, \fB--help\fP[=false]
+	help for cherry-pick
+
+.PP
+\fB-m\fP, \fB--message\fP=""
+	commit message for the new change
+
+.PP
+\fB-p\fP, \fB--patchset\fP="current"
+	patch set number, or current
+
+.PP
+\fB--topic\fP=""
+	topic for the new change
+
+
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.PP
+\fB--config\fP=""
+	config file (default $GERRY_CONFIG or ~/.gerry/config.json)
+
+.PP
+\fB--dry-run\fP[=false]
+	print write requests to stderr instead of sending them
+
+.PP
+\fB--json\fP[=false]
+	print machine-readable JSON
+
+.PP
+\fB--no-color\fP[=false]
+	disable colored output (also NO_COLOR)
+
+.PP
+\fB--no-input\fP[=false]
+	never prompt; fail when a value is missing
+
+.PP
+\fB--timeout\fP=1m0s
+	timeout for each Gerrit request
+
+.PP
+\fB-v\fP, \fB--verbose\fP[=false]
+	log requests and debug details to stderr
+
+
+.SH EXAMPLE
+.EX
+  gerry change cherry-pick 12345 release-1.2
+  gerry change cherry-pick 12345 release-1.2 -m "Backport widget fix" --allow-conflicts
+
+.EE
+
+
+.SH SEE ALSO
+.PP
+\fBgerry-change(1)\fP

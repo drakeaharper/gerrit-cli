@@ -1,0 +1,6 @@
+ID                     Method  Path                                                Notes
+---------------------  ------  --------------------------------------------------  -----
+attention.list         GET     /changes/{change-id}/attention                           
+attention.add          POST    /changes/{change-id}/attention                           
+attention.remove       DELETE  /changes/{change-id}/attention/{account-id}              
+attention.remove-post  POST    /changes/{change-id}/attention/{account-id}/delete       

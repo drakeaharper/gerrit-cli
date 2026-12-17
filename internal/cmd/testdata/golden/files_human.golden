@@ -1,0 +1,5 @@
+A +7 -0      /COMMIT_MSG
+M binary     img/logo.png
+R +0 -0      src/old.ts → src/moved.ts
+A +2 -0      src/new.ts
+M +3 -1      src/widget.ts

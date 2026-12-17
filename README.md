@@ -17,6 +17,11 @@ A command-line interface for interacting with Gerrit Code Review, designed for d
 - **Build Management**: Retrigger builds and view failures with `gerry retrigger` and `gerry failures`
 - **Cross-Repo Analysis**: Analyze merged changes across all repositories with `gerry analyze`
 - **Rebase Changes**: Trigger server-side rebase with `gerry rebase`
+- **Whole review from the terminal**: `files`, `diff`, `cat`, `drafts`, `attention`, `review`, `submit`, `abandon`, `revert`, `wip`, `ready`, `topic`, `hashtags`, server-side `edit`, and the `change` group
+- **Projects and accounts**: `project`, `branch`, `tag`, `account`, `group`, `server`
+- **Every REST endpoint**: `gerry endpoints`, `gerry call <id>`, and the raw `gerry api`
+- **Built for scripts and agents**: `--json` on every read, `--dry-run` on every write, specific exit codes, and an MCP server (`gerry mcp`)
+- **Safer credentials**: macOS keychain, `~/.netrc` or environment variables, with `gerry auth`
 
 ## Installation
 
@@ -25,7 +30,7 @@ A command-line interface for interacting with Gerrit Code Review, designed for d
 1. **Prerequisites**
    - Go 1.21 or later
    - Git
-   - SSH access to your Gerrit server
+   - SSH access to your Gerrit server (only for `fetch`, `cherry` and `tree`)
    - Gerrit HTTP password (found in Gerrit Settings → HTTP Password)
 
 2. **Clone the repository**
@@ -81,6 +86,81 @@ gerry init
    gerry fetch 384465
    ```
 
+## Scripts and agents
+
+Every read takes `--json`; field names are listed in
+[docs/json.md](docs/json.md). Logs and progress go to stderr, so stdout
+stays parseable. Every write takes `--dry-run`, which prints the request
+to stderr and sends nothing. `--no-input` makes a missing value an error
+instead of a prompt, and prompts never run without a terminal.
+
+```bash
+gerry list --reviewer --json | jq -r '.[] | select(.reviewable) | .number'
+gerry review 12345 -l Code-Review=+1 -m "LGTM" --dry-run
+gerry details 4242 --json; echo $?   # 6: not found
+```
+
+Exit codes: 0 ok, 1 other, 2 usage, 3 config, 4 auth, 5 forbidden,
+6 not found, 7 conflict, 8 bad request, 9 network or server error. With
+`--json`, an error is a JSON object on stderr that includes Gerrit's own
+message.
+
+## Credentials
+
+`gerry auth status` shows where the HTTP password comes from without
+printing it. Sources, in order: `GERRIT_HTTP_PASSWORD` or `GERRIT_TOKEN`,
+the config file, the macOS keychain, then `~/.netrc`.
+
+```bash
+gerry auth login --store keychain     # prompts for the password
+gerry auth migrate --store keychain   # move a plaintext password out of the config file
+printf '%s' "$TOKEN" | gerry init --server gerrit.example.com --user alex --password-stdin --store netrc
+```
+
+With `GERRIT_URL` (or `GERRIT_SERVER`) and `GERRIT_USER` set, gerry runs
+without a config file. `GERRY_CONFIG` or `--config` picks another file.
+
+## Any REST endpoint
+
+```bash
+gerry endpoints attention            # find an endpoint ID
+gerry call attention.list change-id=12345
+gerry call change.query q="is:open owner:self" n=5
+gerry api GET /changes/12345/revisions/current/patch --decode
+gerry api POST /changes/12345/wip --body '{"message":"later"}' --dry-run
+```
+
+`gerry endpoints` lists all 335 documented endpoints, with the ones that
+need admin rights or a newer Gerrit than yours marked.
+
+## MCP server and Claude Code plugin
+
+`gerry mcp` runs a Model Context Protocol server on stdio. It is
+read-only unless started with `--allow-writes`, and even then it offers
+no submit, abandon or delete.
+
+```bash
+claude mcp add gerry -- gerry mcp
+```
+
+This repository is also a Claude Code plugin marketplace: the plugin
+bundles the MCP server with a `gerry` skill ([skills/gerry/SKILL.md](skills/gerry/SKILL.md)).
+
+```
+/plugin install gerry --marketplace drakeaharper/gerrit-cli
+```
+
+## Completion and man pages
+
+```bash
+gerry completion zsh > "${fpath[1]}/_gerry"   # also bash, fish, powershell
+make install-man                               # pages from man/
+```
+
+The full command reference is in [docs/commands](docs/commands/README.md).
+It and `man/` are generated with `make docs`, and `go test` fails if they
+fall out of date.
+
 ## Usage Examples
 
 ### Daily Workflow
@@ -91,7 +171,7 @@ gerry init
 gerry team
 
 # Filter to changes from your team
-gerry team -f "ownerin:learning-experience"
+gerry team -f "ownerin:demo-team"
 
 # Check details on an interesting change
 gerry details 384465
@@ -110,7 +190,7 @@ gerry cherry 384465
 **Sharing changes with your team:**
 ```bash
 # Add your team as CC on a change
-gerry share 384465 --cc learning-experience
+gerry share 384465 --cc demo-team
 
 # Add specific reviewers
 gerry share 384465 -r alice -r bob
@@ -185,16 +265,16 @@ target author. Comments stay grouped into their reply threads.
 gerry comments mine
 
 # Your review comments on one author's changes, as JSON for further analysis
-gerry comments mine --owner ashafovaloff@instructure.com --format json -o review-log.json
+gerry comments mine --owner pat@example.com --format json -o review-log.json
 
 # Include the replies you got, so each thread reads as a conversation
-gerry comments mine --owner ashafovaloff@instructure.com --thread
+gerry comments mine --owner pat@example.com --thread
 
 # Only what is still unresolved, this quarter, in one repo
-gerry comments mine --unresolved --since 2026-04-01 --project canvas-lms
+gerry comments mine --unresolved --since 2026-04-01 --project demo/app
 
 # Someone else's review comments, as a markdown digest
-gerry comments mine --author ashafovaloff@instructure.com --format markdown
+gerry comments mine --author pat@example.com --format markdown
 ```
 
 | Flag | Purpose |
@@ -240,7 +320,7 @@ gerry comment 384465 -m "responded to the feedback above"
 gerry analyze --start-date 2025-01-01 --end-date 2025-12-31
 
 # Analyze a specific repository
-gerry analyze --repo canvas-lms --start-date 2025-01-01
+gerry analyze --repo demo/app --start-date 2025-01-01
 
 # Export to different formats
 gerry analyze --start-date 2025-01-01 --format json -o report.json
@@ -443,7 +523,7 @@ Show changes where you are a reviewer or CC'd.
 - `--detailed`: Show detailed information
 - `--status`: Filter by status (open, merged, abandoned)
 - `--all-verified`: Include changes with all verified states (default: only Verified+1)
-- `-f, --filter`: Additional Gerrit query filter (e.g., `ownerin:learning-experience`)
+- `-f, --filter`: Additional Gerrit query filter (e.g., `ownerin:demo-team`)
 - `-n, --limit`: Maximum number of changes to show (default 25)
 
 Uses the same abbreviated columns as `gerry list`: `CR`, `QR`, `LR`, `V` (Verified), `M` (Mergeable), plus compact relative times in `Updated`.
@@ -456,7 +536,7 @@ Add reviewers or CCs to a change.
 Examples:
 ```bash
 gerry share 12345 -r john.doe
-gerry share 12345 --cc learning-experience
+gerry share 12345 --cc demo-team
 gerry share 12345 -r alice -r bob --cc my-team
 ```
 

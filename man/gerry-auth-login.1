@@ -1,0 +1,71 @@
+.nh
+.TH "GERRY" "1" "Jan 2026" "gerry" "User Commands"
+
+.SH NAME
+.PP
+gerry-auth-login - Store a new HTTP credential
+
+
+.SH SYNOPSIS
+.PP
+\fBgerry auth login [flags]\fP
+
+
+.SH DESCRIPTION
+.PP
+Prompt for (or read from stdin) an HTTP password or token, check it against
+Gerrit, and store it in the keychain, ~/.netrc, or the config file.
+
+.PP
+Examples:
+  gerry auth login
+  pbpaste | gerry auth login --password-stdin --store netrc
+
+
+.SH OPTIONS
+.PP
+\fB-h\fP, \fB--help\fP[=false]
+	help for login
+
+.PP
+\fB--password-stdin\fP[=false]
+	read the credential from stdin
+
+.PP
+\fB--store\fP=""
+	keychain, netrc, or file (default keychain on macOS, else netrc)
+
+
+.SH OPTIONS INHERITED FROM PARENT COMMANDS
+.PP
+\fB--config\fP=""
+	config file (default $GERRY_CONFIG or ~/.gerry/config.json)
+
+.PP
+\fB--dry-run\fP[=false]
+	print write requests to stderr instead of sending them
+
+.PP
+\fB--json\fP[=false]
+	print machine-readable JSON
+
+.PP
+\fB--no-color\fP[=false]
+	disable colored output (also NO_COLOR)
+
+.PP
+\fB--no-input\fP[=false]
+	never prompt; fail when a value is missing
+
+.PP
+\fB--timeout\fP=1m0s
+	timeout for each Gerrit request
+
+.PP
+\fB-v\fP, \fB--verbose\fP[=false]
+	log requests and debug details to stderr
+
+
+.SH SEE ALSO
+.PP
+\fBgerry-auth(1)\fP

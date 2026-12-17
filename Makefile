@@ -41,19 +41,23 @@ deps:
 	$(GOMOD) download
 	$(GOMOD) tidy
 
-# Install man page
-install-man: gerry.1
-	@echo "Installing man page..."
+# Regenerate docs/commands and man/ from the command tree
+docs:
+	$(GOCMD) run ./cmd/gendocs
+
+# Install man pages (generated into man/ by `make docs`)
+install-man:
+	@echo "Installing man pages..."
 	@if [ -w /usr/local/share/man/man1 ]; then \
-		cp gerry.1 /usr/local/share/man/man1/; \
-		echo "Installed man page to /usr/local/share/man/man1/gerry.1"; \
+		cp man/*.1 /usr/local/share/man/man1/; \
+		echo "Installed man pages to /usr/local/share/man/man1/"; \
 	elif [ -w /usr/share/man/man1 ]; then \
-		cp gerry.1 /usr/share/man/man1/; \
-		echo "Installed man page to /usr/share/man/man1/gerry.1"; \
+		cp man/*.1 /usr/share/man/man1/; \
+		echo "Installed man pages to /usr/share/man/man1/"; \
 	else \
 		mkdir -p $(HOME)/.local/share/man/man1; \
-		cp gerry.1 $(HOME)/.local/share/man/man1/; \
-		echo "Installed man page to $(HOME)/.local/share/man/man1/gerry.1"; \
+		cp man/*.1 $(HOME)/.local/share/man/man1/; \
+		echo "Installed man pages to $(HOME)/.local/share/man/man1/"; \
 		echo "⚠️  Add $(HOME)/.local/share/man to MANPATH if needed"; \
 		echo "Add this to your shell profile: export MANPATH=\"\$$HOME/.local/share/man:\$$MANPATH\""; \
 	fi

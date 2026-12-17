@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "gerry",
+  "description": "Gerrit code review from Claude Code: a skill for the gerry CLI and a read-only MCP server.",
+  "version": "0.20.0",
+  "author": {
+    "name": "Drake Harper"
+  },
+  "repository": "https://github.com/drakeaharper/gerrit-cli",
+  "keywords": [
+    "gerrit",
+    "code-review",
+    "cli"
+  ],
+  "mcpServers": {
+    "gerry": {
+      "type": "stdio",
+      "command": "gerry",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}

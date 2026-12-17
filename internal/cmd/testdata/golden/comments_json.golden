@@ -1,0 +1,38 @@
+[
+  {
+    "index": 2,
+    "file": "src/widget.ts",
+    "line": 40,
+    "patch_set": 2,
+    "resolved": false,
+    "comments": [
+      {
+        "id": "c1",
+        "patch_set": 2,
+        "line": 40,
+        "author": {
+          "account_id": 1000002,
+          "name": "Sam Reviewer",
+          "email": "sam@example.com"
+        },
+        "message": "Why is this here?",
+        "updated": "2026-01-05 11:00:00.000000000",
+        "unresolved": true
+      },
+      {
+        "id": "c2",
+        "patch_set": 2,
+        "line": 40,
+        "author": {
+          "account_id": 1000001,
+          "name": "Pat Example",
+          "email": "pat@example.com"
+        },
+        "message": "Leftover, will remove",
+        "updated": "2026-01-05 12:00:00.000000000",
+        "unresolved": true,
+        "in_reply_to": "c1"
+      }
+    ]
+  }
+]
